@@ -134,3 +134,14 @@ test('a rank that cannot belong to the Z-score is noticed, a normal one is not',
   assert.ok(who({z: 1.3, ir: 120}).odd); const v = who({z: 1.3, ir: 120}); assert.ok([...F.find(C.courses, D.kandy, v)].flat().every((j) => j.merit.k === null)); assert.equal(who({z: -2, ir: 50000}).odd, 0);
   for (const [a, b] of [[7, 10], [62, 60], [246, 250], [894, 900], [2821, 2800], [12304, 12500]]) assert.equal(F.near(a), b);
 });
+test('"New: little history" only for courses that ran in few years, not for old courses where the district was mostly NQC', () => {
+  const y = (i, d) => D[d][i], j = (i, d) => F.judge(y(i, d), 1.5);
+  const a = j(I('Biological Science', 'South Eastern'), 'colombo'); assert.ok(a.had < 4 && a.listed >= 6);   // ran for years, few selected: not new
+  for (const d of F.DISTRICTS) D[d].forEach((r, i) => { const x = F.judge(r, 1.5); assert.ok(x.listed >= x.had); assert.equal(x.listed, r[0].filter((q) => q !== 0).length); });
+});
+test('a merit seat never turns "unlikely" straight into "very likely" (owner check Dec 24 2026: Sports Science, Mullaitivu)', () => {
+  for (const s of 'BMC') for (const d of F.DISTRICTS) for (let z = 1.2; z <= 2.6; z += 0.05) { const ir = F.rankAt(C.curve[s], z); if (!ir) continue;
+    const a = F.find(C.courses, D[d], who({d, s, z, ir})), b = F.find(C.courses, D[d], who({d, s, z})), old = {}; b.forEach((l, k) => l.forEach((j) => { old[j.i] = k; }));
+    a[0].forEach((j) => assert.notEqual(old[j.i], 2, `${s} ${d} ${z.toFixed(2)} ${j.name}, ${j.uni}`)); }
+  const v = who({s: 'B', d: 'mullaitivu', z: 1.2, ir: F.rankAt(C.curve.B, 1.2)}), x = get(F.find(C.courses, D.mullaitivu, v), I('Sports Science and Management', 'Jayewardenepura')); assert.equal(x.k, 1); assert.equal(x.m.k, 1);
+});

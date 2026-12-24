@@ -106,9 +106,9 @@
 
   /* ---------- the three groups. row = [ten years, [middle, low, high] or 0]; numbers are Z-scores times 10,000 ---------- */
   function judge(row, z) {
-    var y = row[0], line = row[1], q = Math.round(z * 10000), had = 0, enough = 0, last = null, k;
-    for (k = 0; k < y.length; k++) if (y[k] !== null && y[k] !== 0) { had++; if (q >= y[k]) enough++; last = k; }
-    var r = {had: had, enough: enough, last: last, nqcNow: y[y.length - 1] === null, line: line || null};
+    var y = row[0], line = row[1], q = Math.round(z * 10000), had = 0, listed = 0, enough = 0, last = null, k;
+    for (k = 0; k < y.length; k++) { if (y[k] !== 0) listed++; if (y[k] !== null && y[k] !== 0) { had++; if (q >= y[k]) enough++; last = k; } }   // listed counts NQC years too: the course ran, nobody from the district was selected
+    var r = {had: had, listed: listed, enough: enough, last: last, nqcNow: y[y.length - 1] === null, line: line || null};
     if (!line) r.group = 3;
     else if (q >= line[2]) r.group = r.nqcNow ? 1 : 0;   // nobody selected last year: never more than "possible"
     else if (q >= line[1]) r.group = 1;
@@ -139,6 +139,7 @@
       if (!(c[2] & BITS[v.s])) return;
       var j = judge(rows[i], v.z); j.i = i; j.own = !(c[2] & ~HOME[v.s]); j.name = c[0]; j.uni = c[1]; j.flags = c[3]; j.lang = c[5]; j.years = rows[i][0];
       j.merit = merit(c, v); if (j.merit && (v.odd || j.merit.k === null)) j.merit.k = null; else if (j.merit && j.merit.k === 1 && j.group === 2) j.merit.k = 2;   // the merit line is never below the district line, so "possible" would contradict "unlikely"
+      else if (j.merit && j.merit.k === 0 && j.group === 2) { j.merit.k = 1; j.group = 1; }   // it can be in test courses (the district line counts only those who passed the test): the two lines disagree, so meet at "possible"
       if (j.merit && j.merit.k === 0) j.group = 0; else if (j.merit && j.merit.k === 1 && j.group === 3) j.group = 1;   // a merit seat does not depend on the district line
       var t = v.a ? open(c[4], v) : {no: [], ask: []}; j.no = t.no; j.ask = t.ask; g[t.no.length ? 4 : j.group].push(j);
     });
@@ -258,7 +259,7 @@
     if (j.no.length) j.no.forEach(function (r) { tags.appendChild(el('span', 'shut_', says(r))); }); else j.ask.forEach(function (r) { tags.appendChild(el('span', 'need', says(r))); });
     if (j.merit && j.merit.k !== null && j.merit.k < 2 && !j.no.length) { tags.appendChild(el('span', 'mer m' + j.merit.k, W.mer_k[j.merit.k])); li.dataset.m = '1'; }
     if (j.flags & 1) tags.appendChild(el('span', 'test', j.flags & 4 ? W.t_prac : W.t_apt)); if (j.lang) tags.appendChild(el('span', '', j.lang === 's' ? W.med_s : W.med_t)); if (j.flags & 2) tags.appendChild(el('span', '', W.t_isl));
-    if (j.had && j.had < 4) tags.appendChild(el('span', '', W.t_new)); if (j.nqcNow && j.line) tags.appendChild(el('span', '', W.t_nqc));
+    if (j.had && j.listed < 4) tags.appendChild(el('span', '', W.t_new)); if (j.nqcNow && j.line) tags.appendChild(el('span', '', W.t_nqc));
     if (tags.children.length) a.appendChild(tags);
     if (j.last !== null) { var p = el('p', 'cut'); p.appendChild(el('span', '', W.last + ' (' + YEARS[j.last] + ')')); p.appendChild(el('b', '', (j.years[j.last] / 10000).toFixed(4))); f.appendChild(p); f.appendChild(el('p', 'often', fill(W.enough, {a: j.enough, b: j.had}))); }
     var d = el('button', 'link more', W.years); d.type = 'button'; d.setAttribute('aria-expanded', 'false'); d.setAttribute('aria-label', W.years + ': ' + nameOf(j) + ', ' + uniOf(j));

@@ -1,11 +1,12 @@
 """Writes index.html, si/index.html, ta/index.html, saved.html, 404.html, sitemap.xml and robots.txt into public/. Run: python build/pages.py"""
-import sys,json,os,html,datetime,re; os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')); sys.path.insert(0,'build'); sys.stdout.reconfigure(encoding='utf-8')
+import sys,json,os,html,re; os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')); sys.path.insert(0,'build'); sys.stdout.reconfigure(encoding='utf-8')
 from words import W,DIST,CODES,SUB
 from names import NAMES
 for l,n in NAMES.items(): open(f'public/data/names-{l}.json','w',encoding='utf-8',newline='\n').write(json.dumps(n,ensure_ascii=False,separators=(',',':')))
 E_DIST=['Colombo','Gampaha','Kalutara','Matale','Kandy','Nuwara Eliya','Galle','Matara','Hambantota','Jaffna','Kilinochchi','Mannar','Mullaitivu','Vavuniya','Trincomalee','Batticaloa','Ampara','Puttalam','Kurunegala','Anuradhapura','Polonnaruwa','Badulla','Monaragala','Kegalle','Ratnapura']
-BASE='https://ugc-zscore-course.netlify.app'; PATH={'en':'/','si':'/si/','ta':'/ta/'}; VID='jiakltnFf1s'; V=datetime.datetime.now().strftime('%m%d%H%M')
-import hashlib,glob; DV=hashlib.md5(b''.join(open(f,'rb').read() for f in sorted(glob.glob('public/data/*.json')))).hexdigest()[:8]   # new data, new address, so phones never keep an old file
+BASE='https://ugc-zscore-course.netlify.app'; PATH={'en':'/','si':'/si/','ta':'/ta/'}; VID='jiakltnFf1s'
+import hashlib,glob; V=hashlib.md5(b''.join(open(f'public/assets/{f}','rb').read() for f in ('app.js','style.css'))).hexdigest()[:8]   # new code, new address: the assets are cached for a year
+DV=hashlib.md5(b''.join(open(f,'rb').read() for f in sorted(glob.glob('public/data/*.json')))).hexdigest()[:8]   # new data, new address, so phones never keep an old file
 HBS={l:f'https://www.ugc.ac.lk/downloads/admissions/Handbook_2025_26/student_handbook_{n}.pdf' for l,n in(('en','english'),('si','sinhala'),('ta','tamil'))}
 COS={l:f'https://www.ugc.ac.lk/downloads/admissions/cutoff_2026/COP_2025_2026-{n}_Final.pdf' for l,n in(('en','ENGLISH'),('si','SINHALA'),('ta','ENGLISH'))}   # UGC has no Tamil cut-off sheet
 CARD={l:hashlib.md5(open(f'public/img/card-{l}.jpg','rb').read()).hexdigest()[:8] for l in W}   # the picture shown when a link is shared, made by share.mjs; new picture, new address, so apps fetch it again
@@ -93,7 +94,7 @@ os.makedirs('public/si',exist_ok=True); os.makedirs('public/ta',exist_ok=True)
 for l,p in (('en','index.html'),('si','si/index.html'),('ta','ta/index.html')): open('public/'+p,'w',encoding='utf-8',newline='\n').write(page(l))
 F=['language','stream','district','subjects','zscore','district_rank_range','island_rank_range','very_likely','possible','unlikely','not_open']
 open('public/saved.html','w',encoding='utf-8',newline='\n').write('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Saved</title></head><body><p>Saved.</p><form name="searches" method="POST" data-netlify="true" netlify-honeypot="website" action="/saved.html" hidden><input type="hidden" name="form-name" value="searches"><input name="website">'+''.join(f'<input name="{x}">' for x in F)+'</form></body></html>\n')
-open('public/404.html','w',encoding='utf-8',newline='\n').write('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Page not found | NerdByte</title><link rel="stylesheet" href="/assets/style.css"></head><body><main class="lost"><h1>This page does not exist</h1><p><a class="btn" href="/">English</a> <a class="btn" href="/si/">සිංහල</a> <a class="btn" href="/ta/">தமிழ்</a></p></main></body></html>\n')
+open('public/404.html','w',encoding='utf-8',newline='\n').write('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Page not found | NerdByte</title><link rel="stylesheet" href="/assets/style.css?v='+V+'"></head><body><main class="lost"><h1>This page does not exist</h1><p><a class="btn" href="/">English</a> <a class="btn" href="/si/">සිංහල</a> <a class="btn" href="/ta/">தமிழ்</a></p></main></body></html>\n')
 open('public/robots.txt','w',newline='\n').write(f'User-agent: *\nAllow: /\nDisallow: /saved.html\nSitemap: {BASE}/sitemap.xml\n')
 open('public/sitemap.xml','w',newline='\n').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'+''.join(f'<url><loc>{BASE}{PATH[l]}</loc>'+''.join(f'<xhtml:link rel="alternate" hreflang="{x}" href="{BASE}{PATH[x]}"/>' for x in PATH)+'</url>' for l in PATH)+'</urlset>\n')
 print('pages written',V,{p:os.path.getsize('public/'+p) for p in('index.html','si/index.html','ta/index.html')})
