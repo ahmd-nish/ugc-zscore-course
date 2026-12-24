@@ -8,6 +8,7 @@ BASE='https://ugc-zscore-course.netlify.app'; PATH={'en':'/','si':'/si/','ta':'/
 import hashlib,glob; DV=hashlib.md5(b''.join(open(f,'rb').read() for f in sorted(glob.glob('public/data/*.json')))).hexdigest()[:8]   # new data, new address, so phones never keep an old file
 HBS={l:f'https://www.ugc.ac.lk/downloads/admissions/Handbook_2025_26/student_handbook_{n}.pdf' for l,n in(('en','english'),('si','sinhala'),('ta','tamil'))}
 COS={l:f'https://www.ugc.ac.lk/downloads/admissions/cutoff_2026/COP_2025_2026-{n}_Final.pdf' for l,n in(('en','ENGLISH'),('si','SINHALA'),('ta','ENGLISH'))}   # UGC has no Tamil cut-off sheet
+CARD={l:hashlib.md5(open(f'public/img/card-{l}.jpg','rb').read()).hexdigest()[:8] for l in W}   # the picture shown when a link is shared, made by share.mjs; new picture, new address, so apps fetch it again
 NOTO={'en':'','si':'&family=Noto+Sans+Sinhala:wght@400;600;800','ta':'&family=Noto+Sans+Tamil:wght@400;600;800'}
 JSKEYS='you e_z e_znum e_zrange e_zdot e_zdec e_d e_s e_rank e_dmax e_imax e_order e_sum e_load retry busy go res_line nofind clear g gd empty show hide easier harder last enough years year cut nqc notoff t_apt t_rule t_isl t_new t_nqc rk mer_sum mer_0 mer_c mer_you mer_p mer_pa mer_show mer_back mer_k mer_end mer_all_ mer_ask mer_add mer_fix mer_odd mer_src rk_q rk_m rk_o rk_src med eng streams share_text main main_h rest more main_more needs shared t_prac ol common others e_sub e_dup e_pair e_fit e_gr e_f olg of_n notwith c_in c_n arts_no arts_b1 med_s med_t apt apt_p closed closed_p main_no'.split()
 h=html.escape
@@ -33,7 +34,7 @@ def page(l):
 <title>{e('title')}</title>
 <meta name="description" content="{e('desc')}">
 <link rel="canonical" href="{BASE}{PATH[l]}">{alt}
-<meta property="og:type" content="website"><meta property="og:site_name" content="NerdByte"><meta property="og:title" content="{e('title')}"><meta property="og:description" content="{e('desc')}"><meta property="og:url" content="{BASE}{PATH[l]}"><meta property="og:image" content="{BASE}/img/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website"><meta property="og:site_name" content="NerdByte"><meta property="og:title" content="{e('title')}"><meta property="og:description" content="{e('desc')}"><meta property="og:url" content="{BASE}{PATH[l]}"><meta property="og:image" content="{BASE}/img/card-{l}.jpg?v={CARD[l]}"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="{e('h1')}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{BASE}/img/card-{l}.jpg?v={CARD[l]}">
 <meta name="theme-color" content="#141414">
 <link rel="icon" href="/img/icon.png" type="image/png">
 <link rel="preconnect" href="https://api.fontshare.com"><link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
