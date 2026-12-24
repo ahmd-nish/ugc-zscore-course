@@ -1,35 +1,42 @@
-# UGC Z-score based course
+# NerdByte Z-score course finder
 
-A clean, static website that helps Sri Lankan A/L students find state university courses they may qualify for, based on their Z-score and stream.
+Helps Sri Lankan A/L students see which state university courses their Z-score can reach. English, Sinhala and Tamil.
+Live: https://ugc-zscore-course.netlify.app
 
-## Features
+**Not a UGC website.** The groups are guidance, never a promise.
 
-- **Course finder**: enter a Z-score and stream to see courses within reach, and courses within 0.15 of the cut-off.
-- **Z-score calculator**: estimate a Z-score from three subject marks, means and standard deviations.
-- **Explainer**: a short guide to how Z-scores and cut-off marks work.
+## How it works
 
-## Project structure
+A student enters a Z-score, district and stream (ranks are optional). The page compares the Z-score with ten years of official UGC cut-offs (A/L 2016 to 2025, 260 course options, 25 districts, 47,521 numbers) and sorts the courses open to that stream into three groups.
+
+1. Expected line = the last three years for that district, newest year first (60%, 30%, 10%).
+2. A safety distance is added above and below. It is bigger for courses that jumped a lot in the last ten years.
+3. Above the band = very likely. Inside = possible. Below = unlikely. If nobody was selected from the district last year, a course is never shown as very likely.
+
+The rule was fitted on 2020 to 2023 and tested on 2024 and 2025, with Z-scores spread evenly from 0.3 to 2.4: "very likely" got in 99.4%, "possible" 33.3%, "unlikely" 0.2%. Exactly at the edge of "very likely" it was right 93%. For the live site the distances were then fitted again on 2022 to 2025, which makes "very likely" a little stricter.
+
+## Files
 
 ```
-index.html          Page markup
-assets/styles.css   Styles (light and dark mode)
-assets/app.js       Finder and calculator logic
-assets/courses.js   Course and cut-off data
-netlify.toml        Netlify deploy config
+public/          the website (this folder is published)
+  data/          courses.json and one file per district
+  assets/        app.js (logic and page), style.css
+build/words.py   all text in three languages
+build/pages.py   writes the three pages: python build/pages.py
+tests/           node --test tests/logic.test.mjs
+netlify.toml     hosting, caching and security headers
 ```
 
-## Updating cut-off data
+Change words in `build/words.py`, run `python build/pages.py`, run the tests, then push. Every push to `main` goes live. On the free Netlify plan a live deploy costs 15 of 300 monthly credits, so test on a branch first: preview deploys are free.
 
-The cut-off values in `assets/courses.js` are **indicative sample values** and are not official figures. Replace them with the official cut-off marks published by the [University Grants Commission](https://www.ugc.ac.lk) each year.
+## Saved searches
 
-## Run locally
+Every search is sent to the Netlify form `searches`: language, stream, district, Z-score with two decimals, rank ranges (never the exact rank) and the size of the three groups. No name, phone or email. Netlify adds the IP address itself. Form detection must be switched on in Netlify (Forms).
 
-No build step. Open `index.html` in a browser, or serve the folder:
+## Data and thanks
 
-```bash
-npx serve .
-```
-
-## Deploy
-
-Live at https://ugc-zscore-course.netlify.app — deploys to Netlify automatically on every push to `main`.
+- UGC cut-off sheets and handbooks: https://www.ugc.ac.lk
+- 2016 and 2018 to 2025 tables: [sri-lanka-ugc-cutoffs-dataset](https://github.com/madukamalruk/sri-lanka-ugc-cutoffs-dataset) by Maduka Malruk, MIT licence. A/L 2021 uses the final figures (after re-scrutiny) from the 2022/2023 handbook.
+- 2017 was read from the 2018/2019 handbook, which is a scan.
+- Seats by district: UGC Statistics 2024, table 02-04.
+- Fonts: Clash Grotesk and Satoshi (Fontshare), Noto Sans Sinhala and Tamil (Google Fonts, OFL).
