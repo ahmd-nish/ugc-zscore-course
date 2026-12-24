@@ -32,4 +32,4 @@ npx serve .
 
 ## Deploy
 
-The site deploys to Netlify automatically on every push to `main`.
+Live at https://ugc-zscore-course.netlify.app — deploys to Netlify automatically on every push to `main`.
