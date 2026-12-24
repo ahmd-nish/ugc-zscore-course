@@ -50,7 +50,8 @@ def page(l):
 <section class="hero">
  <div class="wrap">
   <div class="say"><h1>{nb('h1')}</h1><p>{nb('lead')}</p>
-   <svg id="curve" viewBox="0 0 640 300" role="img" aria-label="{e('average')}"><path id="c-all"/><path id="c-tail"/><path id="c-line"/><line x1="10" x2="630" y1="256" y2="256" class="base"/><line id="c-mid" class="mid"/><text id="c-avg" y="286" text-anchor="middle">{e('average')} 0</text><g id="c-you"><line y1="256" y2="40"/><circle r="9"/><rect y="14" width="112" height="44"/><text y="46" text-anchor="middle"></text></g></svg></div>
+   <div class="player" id="player"><button type="button" id="play" data-v="{VID}"><img src="/img/video.webp" width="960" height="540" fetchpriority="high" alt="{e('vid')}"><span>{e('vid_btn')}</span></button></div>
+   <p class="vh">{e('vid_how')} <a href="https://youtu.be/{VID}" target="_blank" rel="noopener">{e('vid_yt')}</a></p></div>
   <form id="form" novalidate autocomplete="off">
    <div id="errors" class="errors" role="alert" tabindex="-1" hidden></div>
    <div class="f big"><label for="z">{e('z')}</label><input id="z" name="z" type="text" inputmode="decimal" maxlength="12" placeholder="1.3456" aria-describedby="z-h z-e" required><p class="help" id="z-h">{e('z_help')}</p><p class="err" id="z-e" hidden></p></div>
@@ -78,8 +79,7 @@ def page(l):
  <div id="lists"></div>
  <div class="next"><h2>{e('next')}</h2><ol>{nx}</ol><p class="btns"><a class="btn" href="{HB}" target="_blank" rel="noopener">{e('handbook')}</a><a class="btn" href="{CO}" target="_blank" rel="noopener">{e('cutoffs')}</a><button type="button" class="btn" id="print">{e('save')}</button><a class="btn wa" id="wa" href="https://wa.me/" target="_blank" rel="noopener">{e('share')}</a></p></div>
 </div></section>
-<section class="video"><div class="wrap"><div class="player" id="player"><button type="button" id="play" data-v="{VID}"><img src="/img/video.webp" width="960" height="540" loading="lazy" alt="{e('vid')}"><span>{e('vid_btn')}</span></button></div>
- <div><h2>{nb('vid')}</h2><p>{nb('vid_p')}</p><p class="small">{e('vid_how')}</p><p class="btns"><a class="btn" href="https://youtu.be/{VID}" target="_blank" rel="noopener">{e('vid_yt')}</a><a class="btn yt" href="https://www.youtube.com/@nerdbyteai?sub_confirmation=1" target="_blank" rel="noopener">{e('sub')}</a></p></div></div></section>
+<section class="video"><div class="wrap"><div><h2>{nb('vid')}</h2><p>{nb('vid_p')}</p></div><p class="btns"><a class="btn" href="https://youtu.be/{VID}" target="_blank" rel="noopener">{e('vid_btn')}</a><a class="btn yt" href="https://www.youtube.com/@nerdbyteai?sub_confirmation=1" target="_blank" rel="noopener">{e('sub')}</a></p></div></section>
 <section class="faq"><div class="wrap"><h2>{e('how')}</h2>{fq}</div></section>
 </main>
 <footer><div class="wrap"><p>{e('foot')}</p><p><strong>{e('foot_src')}:</strong> <a href="{CO}" target="_blank" rel="noopener">UGC cut-offs 2025/2026</a>, <a href="{HB}" target="_blank" rel="noopener">UGC handbook 2025/2026</a>, <a href="https://ugc.ac.lk/downloads/statistics/stat_2024/Chapter%202.pdf" target="_blank" rel="noopener">UGC Statistics 2024</a>, <a href="https://github.com/madukamalruk/sri-lanka-ugc-cutoffs-dataset" target="_blank" rel="noopener">cut-off dataset</a>. {e('foot_data')}</p></div></footer>

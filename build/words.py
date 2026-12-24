@@ -14,7 +14,7 @@ W={
  streams=['Biology','Maths','Commerce','Arts','Engineering Technology','Biosystems Technology'],
  ranks='Your ranks (you can skip these)', drank='District rank', irank='Island rank', go='Show my courses', busy='Looking at 10 years of cut-offs',
  privacy='No name, no phone number, no email. We save the search itself (Z-score, district, stream, subjects and a rough rank range, but not your grades) to plan our next videos.',
- average='average', you='You',
+ you='You',
  e_z='Type your Z-score, for example 1.3456.', e_znum='Use only numbers and one dot, for example 1.3456.', e_zrange='A Z-score is between -4 and 4. Please check your results sheet.', e_zdot='Did you miss the dot? Maybe you mean {v}.', e_zdec='Use at most 4 numbers after the dot.',
  e_d='Choose your district.', e_s='Choose your stream.', e_rank='Use a whole number, for example 138.', e_dmax='A district rank this big is not possible. Please check it.', e_imax='An island rank this big is not possible. Please check it.', e_order='Your district rank cannot be bigger than your island rank. Please check both.',
  e_sum='Please fix these first:', e_load='We could not load the cut-offs. Check your internet and try again.', retry='Try again',

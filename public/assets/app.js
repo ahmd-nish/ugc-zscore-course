@@ -155,22 +155,10 @@
   if (typeof document === 'undefined') { root.ZF = api; return; }
 
   /* ---------- page ---------- */
-  var $ = function (id) { return document.getElementById(id); }, W = JSON.parse($('words').textContent), form = $('form'), SVG = 'http://www.w3.org/2000/svg';
+  var $ = function (id) { return document.getElementById(id); }, W = JSON.parse($('words').textContent), form = $('form');
   var fill = function (t, o) { return t.replace(/\{(\w)\}/g, function (m, k) { return o[k] == null ? m : o[k]; }); };
   var num = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
-
-  /* the curve on top: your flag moves while you type */
-  var X = function (z) { return 10 + (z + 2.6) / 5.8 * 620; }, Yy = function (z) { return 256 - 206 * Math.exp(-z * z / 2); };
-  function path(a, b, close) { var p = [], k; for (k = 0; k <= 70; k++) { var z = a + (b - a) * k / 70; p.push(X(z).toFixed(1) + ' ' + Yy(z).toFixed(1)); } return 'M' + p.join('L') + (close ? 'L' + X(b).toFixed(1) + ' 256L' + X(a).toFixed(1) + ' 256Z' : ''); }
-  function flag(z) {
-    var c = Math.max(-2.5, Math.min(3.1, z)), x = X(c), g = $('c-you'), tx = Math.max(66, Math.min(574, x));
-    $('c-tail').setAttribute('d', path(c, 3.2, true));
-    g.querySelector('line').setAttribute('x1', x); g.querySelector('line').setAttribute('x2', x);
-    g.querySelector('circle').setAttribute('cx', x); g.querySelector('circle').setAttribute('cy', Yy(c));
-    g.querySelector('rect').setAttribute('x', tx - 56); g.querySelector('text').setAttribute('x', tx); g.querySelector('text').textContent = z.toFixed(2);
-  }
-  $('c-all').setAttribute('d', path(-2.6, 3.2, true)); $('c-line').setAttribute('d', path(-2.6, 3.2)); $('c-mid').setAttribute('x1', X(0)); $('c-mid').setAttribute('x2', X(0)); $('c-mid').setAttribute('y1', 256); $('c-mid').setAttribute('y2', Yy(0)); $('c-avg').setAttribute('x', X(0)); flag(1.3);
 
   /* subjects: the usual ones of the stream first, then all others */
   var SEL = ['a1', 'a2', 'a3', 'gr1', 'gr2', 'gr3'].map($);
@@ -204,7 +192,6 @@
     if (list.children.length) { box.appendChild(el('strong', '', W.e_sum)); box.appendChild(list); }
   }
   var tried = false;
-  $('z').addEventListener('input', function () { var c = checkZ(this.value); if (c.ok) flag(c.value); });
   form.addEventListener('focusout', function (e) { // check one field when the student leaves it, but never complain about an empty field before the button is pressed
     var f = e.target.id; if (f === 'a' || FIELDS.indexOf(f) < 0 || (!tried && !e.target.value.trim())) return;
     var c = checkAll(read()); show(f, c.errors[f]); if (f === 'ir' && $('dr').value) show('dr', c.errors.dr);
@@ -352,7 +339,7 @@
   form.addEventListener('submit', function (e) {
     e.preventDefault(); tried = true; var c = checkAll(read()), b = form.querySelector('.go'); report(c.errors);
     if (!c.ok) { $('errors').focus(); return; }
-    var v = c.value, me = ++turn; flag(v.z); b.disabled = true; b.textContent = W.busy;
+    var v = c.value, me = ++turn; b.disabled = true; b.textContent = W.busy;
     Promise.all([get('/data/courses.json?v=' + W.data), get('/data/' + v.d + '.json?v=' + W.data), W.lang === 'en' ? LOCAL : get('/data/names-' + W.lang + '.json?v=' + W.data).catch(function () { return LOCAL; })]).then(function (r) {
       if (me !== turn) return; if (!sound(r[0], r[1])) throw new Error('data');
       LOCAL = r[2] && r[2].c && r[2].u ? r[2] : LOCAL; YEARS = r[0].years; var g = find(r[0].courses, r[1], v); shown = v; draw(g, v); $('out').hidden = false; document.body.classList.add('done');
