@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /saved.html
+Sitemap: https://ugc-zscore-course.netlify.app/sitemap.xml

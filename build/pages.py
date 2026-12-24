@@ -1,0 +1,85 @@
+"""Writes index.html, si/index.html, ta/index.html, saved.html, 404.html, sitemap.xml and robots.txt into public/. Run: python build/pages.py"""
+import sys,json,os,html,datetime,re; os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')); sys.path.insert(0,'build'); sys.stdout.reconfigure(encoding='utf-8')
+from words import W,DIST
+E_DIST=['Colombo','Gampaha','Kalutara','Matale','Kandy','Nuwara Eliya','Galle','Matara','Hambantota','Jaffna','Kilinochchi','Mannar','Mullaitivu','Vavuniya','Trincomalee','Batticaloa','Ampara','Puttalam','Kurunegala','Anuradhapura','Polonnaruwa','Badulla','Monaragala','Kegalle','Ratnapura']
+BASE='https://ugc-zscore-course.netlify.app'; PATH={'en':'/','si':'/si/','ta':'/ta/'}; VID='jiakltnFf1s'; V=datetime.datetime.now().strftime('%m%d%H%M')
+HB='https://www.ugc.ac.lk/downloads/admissions/Handbook_2025_26/student_handbook_english.pdf'; CO='https://www.ugc.ac.lk/downloads/admissions/cutoff_2026/COP_2025_2026-ENGLISH_Final.pdf'
+NOTO={'en':'','si':'&family=Noto+Sans+Sinhala:wght@400;600;800','ta':'&family=Noto+Sans+Tamil:wght@400;600;800'}
+JSKEYS='you e_z e_znum e_zrange e_zdot e_zdec e_d e_s e_rank e_dmax e_imax e_order e_sum e_load retry busy go res_line nofind clear g gd empty show hide easier harder last enough years year cut nqc notoff t_apt t_rule t_isl t_new t_nqc rk rk_in_i rk_out_i rk_q rk_m rk_o rk_src med eng streams share_text'.split()
+h=html.escape
+def page(l):
+    w=W[l]; e=lambda k: h(w[k]); nb=lambda k: re.sub(r'(Z-score\S*)',r'<span class="nb">\1</span>',h(w[k]))   # keep Z-score on one line
+    dn=DIST.get(l,E_DIST); slug=[d.lower().replace(' ','-') for d in E_DIST]
+    order=sorted(range(25),key=lambda i:E_DIST[i]); opts=''.join(f'<option value="{slug[i]}">{h(dn[i])}</option>' for i in order)
+    js={k:w[k] for k in JSKEYS}; js['lang']=l; js['dist']={slug[i]:dn[i] for i in range(25)}
+    alt=''.join(f'<link rel="alternate" hreflang="{x}" href="{BASE}{PATH[x]}">' for x in PATH)+f'<link rel="alternate" hreflang="x-default" href="{BASE}/">'
+    ld=[{'@context':'https://schema.org','@type':'WebApplication','name':w['title'],'url':BASE+PATH[l],'inLanguage':l,'applicationCategory':'EducationalApplication','operatingSystem':'Any','offers':{'@type':'Offer','price':'0','priceCurrency':'LKR'},'publisher':{'@type':'Organization','name':'NerdByte','url':'https://www.youtube.com/@nerdbyteai'}},{'@context':'https://schema.org','@type':'FAQPage','inLanguage':l,'mainEntity':[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}} for q,a in w['faq']]}]
+    safe=lambda o: json.dumps(o,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
+    nav=''.join(f'<a href="{PATH[x]}" lang="{x}" hreflang="{x}"'+(' aria-current="page"' if x==l else '')+f'>{W[x]["lang"]}</a>' for x in PATH)
+    st=''.join(f'<label class="pick"><input type="radio" name="stream" value="{c}"><span>{h(t)}</span></label>' for c,t in zip('BMCAET',w['streams']))
+    nx=''.join(f'<li><strong>{h(a)}</strong> {h(b)}</li>' for a,b in w['nx']); fq=''.join(f'<details><summary>{h(q)}</summary><p>{h(a)}</p></details>' for q,a in w['faq'])
+    return f'''<!doctype html>
+<html lang="{l}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e('title')}</title>
+<meta name="description" content="{e('desc')}">
+<link rel="canonical" href="{BASE}{PATH[l]}">{alt}
+<meta property="og:type" content="website"><meta property="og:site_name" content="NerdByte"><meta property="og:title" content="{e('title')}"><meta property="og:description" content="{e('desc')}"><meta property="og:url" content="{BASE}{PATH[l]}"><meta property="og:image" content="{BASE}/img/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#141414">
+<link rel="icon" href="/img/icon.png" type="image/png">
+<link rel="preconnect" href="https://api.fontshare.com"><link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-grotesk@700&amp;display=swap"><link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700&amp;display=swap">
+{f'<link rel="stylesheet" href="https://fonts.googleapis.com/css2?{NOTO[l][1:]}&amp;display=swap">' if NOTO[l] else ''}
+<link rel="stylesheet" href="/assets/style.css?v={V}">
+<script type="application/ld+json">{safe(ld)}</script>
+</head>
+<body>
+<a class="skip" href="#form">{e('skip')}</a>
+<header class="top"><a class="brand" href="{PATH[l]}"><img src="/img/nerdbyte.webp" width="42" height="40" alt=""><span>NerdByte<small>{e('brand')}</small></span></a>
+<nav class="langs" aria-label="{e('langs')}">{nav}</nav></header>
+<main>
+<section class="hero">
+ <div class="wrap">
+  <div class="say"><h1>{nb('h1')}</h1><p>{nb('lead')}</p>
+   <svg id="curve" viewBox="0 0 640 300" role="img" aria-label="{e('average')}"><path id="c-all"/><path id="c-tail"/><path id="c-line"/><line x1="10" x2="630" y1="256" y2="256" class="base"/><line id="c-mid" class="mid"/><text id="c-avg" y="286" text-anchor="middle">{e('average')} 0</text><g id="c-you"><line y1="256" y2="40"/><circle r="9"/><rect y="14" width="112" height="44"/><text y="46" text-anchor="middle"></text></g></svg></div>
+  <form id="form" novalidate autocomplete="off">
+   <div id="errors" class="errors" role="alert" tabindex="-1" hidden></div>
+   <div class="f big"><label for="z">{e('z')}</label><input id="z" name="z" type="text" inputmode="decimal" maxlength="12" placeholder="1.3456" aria-describedby="z-h z-e" required><p class="help" id="z-h">{e('z_help')}</p><p class="err" id="z-e" hidden></p></div>
+   <div class="f"><label for="d">{e('district')}</label><select id="d" name="d" aria-describedby="d-h d-e" required><option value="">{e('choose')}</option>{opts}</select><p class="help" id="d-h">{e('district_help')}</p><p class="err" id="d-e" hidden></p></div>
+   <fieldset class="f" id="s" aria-describedby="s-e"><legend>{e('stream')}</legend><div class="picks">{st}</div><p class="err" id="s-e" hidden></p></fieldset>
+   <fieldset class="f"><legend>{e('ranks')}</legend><div class="two"><div><label for="dr">{e('drank')}</label><input id="dr" type="text" inputmode="numeric" maxlength="9" aria-describedby="dr-e"><p class="err" id="dr-e" hidden></p></div><div><label for="ir">{e('irank')}</label><input id="ir" type="text" inputmode="numeric" maxlength="9" aria-describedby="ir-e"><p class="err" id="ir-e" hidden></p></div></div></fieldset>
+   <button class="go" type="submit">{e('go')}</button>
+   <p class="priv">{e('privacy')}</p>
+  </form>
+ </div>
+</section>
+<noscript><p class="wrap nojs">{e('nojs')}</p></noscript>
+<section id="out" class="out" hidden aria-live="polite"><div class="wrap">
+ <div class="outhead"><h2 id="out-h" tabindex="-1">{e('res')}</h2><p id="out-l"></p><button type="button" id="edit" class="link">{e('change')}</button></div>
+ <div id="tiles" class="tiles"></div>
+ <div id="rank" class="rank" hidden></div>
+ <div class="legend"><h3>{e('legend')}</h3><div class="strip demo" aria-hidden="true"><i class="band"></i><i class="dot o"></i><i class="dot o"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="you"></i></div><ul><li class="k-you">{e('lg_you')}</li><li class="k-dot">{e('lg_dot')}</li><li class="k-band">{e('lg_band')}</li><li class="k-left">{e('lg_left')}</li></ul></div>
+ <div class="tools"><label for="q">{e('find')}</label><input id="q" type="search" maxlength="60"></div>
+ <div id="lists"></div>
+ <div class="next"><h2>{e('next')}</h2><ol>{nx}</ol><p class="btns"><a class="btn" href="{HB}" target="_blank" rel="noopener">{e('handbook')}</a><a class="btn" href="{CO}" target="_blank" rel="noopener">{e('cutoffs')}</a><button type="button" class="btn" id="print">{e('save')}</button><a class="btn wa" id="wa" href="https://wa.me/" target="_blank" rel="noopener">{e('share')}</a></p></div>
+</div></section>
+<section class="video"><div class="wrap"><div class="player" id="player"><button type="button" id="play" data-v="{VID}"><img src="/img/video.webp" width="960" height="540" loading="lazy" alt="{e('vid')}"><span>{e('vid_btn')}</span></button></div>
+ <div><h2>{nb('vid')}</h2><p>{nb('vid_p')}</p><p class="small">{e('vid_how')}</p><p class="btns"><a class="btn" href="https://youtu.be/{VID}" target="_blank" rel="noopener">{e('vid_yt')}</a><a class="btn yt" href="https://www.youtube.com/@nerdbyteai?sub_confirmation=1" target="_blank" rel="noopener">{e('sub')}</a></p></div></div></section>
+<section class="faq"><div class="wrap"><h2>{e('how')}</h2>{fq}</div></section>
+</main>
+<footer><div class="wrap"><p>{e('foot')}</p><p><strong>{e('foot_src')}:</strong> <a href="{CO}" target="_blank" rel="noopener">UGC cut-offs 2025/2026</a>, <a href="{HB}" target="_blank" rel="noopener">UGC handbook 2025/2026</a>, <a href="https://ugc.ac.lk/downloads/statistics/stat_2024/Chapter%202.pdf" target="_blank" rel="noopener">UGC Statistics 2024</a>, <a href="https://github.com/madukamalruk/sri-lanka-ugc-cutoffs-dataset" target="_blank" rel="noopener">cut-off dataset</a>. {e('foot_data')}</p></div></footer>
+<script type="application/json" id="words">{safe(js)}</script>
+<script src="/assets/app.js?v={V}" defer></script>
+</body>
+</html>
+'''
+os.makedirs('public/si',exist_ok=True); os.makedirs('public/ta',exist_ok=True)
+for l,p in (('en','index.html'),('si','si/index.html'),('ta','ta/index.html')): open('public/'+p,'w',encoding='utf-8',newline='\n').write(page(l))
+F=['language','stream','district','zscore','district_rank_range','island_rank_range','very_likely','possible','unlikely']
+open('public/saved.html','w',encoding='utf-8',newline='\n').write('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Saved</title></head><body><p>Saved.</p><form name="searches" method="POST" data-netlify="true" netlify-honeypot="website" action="/saved.html" hidden><input type="hidden" name="form-name" value="searches"><input name="website">'+''.join(f'<input name="{x}">' for x in F)+'</form></body></html>\n')
+open('public/404.html','w',encoding='utf-8',newline='\n').write('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Page not found | NerdByte</title><link rel="stylesheet" href="/assets/style.css"></head><body><main class="lost"><h1>This page does not exist</h1><p><a class="btn" href="/">English</a> <a class="btn" href="/si/">සිංහල</a> <a class="btn" href="/ta/">தமிழ்</a></p></main></body></html>\n')
+open('public/robots.txt','w',newline='\n').write(f'User-agent: *\nAllow: /\nDisallow: /saved.html\nSitemap: {BASE}/sitemap.xml\n')
+open('public/sitemap.xml','w',newline='\n').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'+''.join(f'<url><loc>{BASE}{PATH[l]}</loc>'+''.join(f'<xhtml:link rel="alternate" hreflang="{x}" href="{BASE}{PATH[x]}"/>' for x in PATH)+'</url>' for l in PATH)+'</urlset>\n')
+print('pages written',V,{p:os.path.getsize('public/'+p) for p in('index.html','si/index.html','ta/index.html')})
