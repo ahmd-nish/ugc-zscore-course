@@ -7,7 +7,7 @@ Live: https://ugc-zscore-course.netlify.app
 
 ## How it works
 
-A student enters a Z-score, district and stream (ranks are optional). The page compares the Z-score with ten years of official UGC cut-offs (A/L 2016 to 2025, 260 course options, 25 districts, 47,521 numbers) and sorts the courses open to that stream into three groups.
+A student enters a Z-score, district, stream and three A/L subjects (A/L grades, O/L grades and ranks are optional). The page compares the Z-score with ten years of official UGC cut-offs (A/L 2016 to 2025, 260 course options, 25 districts, 47,521 numbers) and sorts the courses open to that stream into three groups.
 
 1. Expected line = the last three years for that district, newest year first (60%, 30%, 10%).
 2. A safety distance is added above and below. It is bigger for courses that jumped a lot in the last ten years.
@@ -15,23 +15,28 @@ A student enters a Z-score, district and stream (ranks are optional). The page c
 
 The rule was fitted on 2020 to 2023 and tested on 2024 and 2025, with Z-scores spread evenly from 0.3 to 2.4: "very likely" got in 99.4%, "possible" 33.3%, "unlikely" 0.2%. Exactly at the edge of "very likely" it was right 93%. For the live site the distances were then fitted again on 2022 to 2025, which makes "very likely" a little stricter.
 
+## Entry rules
+
+Every course is also checked against the entry rules of the UGC handbook 2025/2026 (sections 1.2 and 2.2): subject combinations, A/L grades, O/L grades and the Arts baskets. A course the student cannot apply for moves to "Not open to you" with the reason. If a grade was not given, the course stays open and shows what it needs. The 24 courses with an aptitude or practical test (handbook page 151) have their own box.
+
 ## Files
 
 ```
 public/          the website (this folder is published)
-  data/          courses.json and one file per district
+  data/          courses.json (names, streams, entry rules), one file per district, course names in Sinhala and Tamil
   assets/        app.js (logic and page), style.css
-build/words.py   all text in three languages
+build/words.py   English text; words_si.py and words_ta.py: Sinhala and Tamil, formal written style with the UGC's own terms
+build/names.py   course and university names from the Sinhala and Tamil handbooks
 build/pages.py   writes the three pages: python build/pages.py
 tests/           node --test tests/logic.test.mjs
 netlify.toml     hosting, caching and security headers
 ```
 
-Change words in `build/words.py`, run `python build/pages.py`, run the tests, then push. Every push to `main` goes live. On the free Netlify plan a live deploy costs 15 of 300 monthly credits, so test on a branch first: preview deploys are free.
+Change words in `build/words.py`, run `python build/pages.py`, run the tests, then push. Every push to `main` goes live. On the free Netlify plan a live deploy costs 15 of 300 monthly credits, so test locally and push several changes together. This project has no preview deploys.
 
 ## Saved searches
 
-Every search is sent to the Netlify form `searches`: language, stream, district, Z-score with two decimals, rank ranges (never the exact rank) and the size of the three groups. No name, phone or email. Netlify adds the IP address itself. Form detection must be switched on in Netlify (Forms).
+Every search is sent to the Netlify form `searches`: language, stream, district, the three A/L subjects, Z-score with two decimals, rank ranges (never the exact rank) and the size of the groups. Grades are never sent. No name, phone or email. Netlify adds the IP address itself. Form detection must be switched on in Netlify (Forms).
 
 ## Data and thanks
 

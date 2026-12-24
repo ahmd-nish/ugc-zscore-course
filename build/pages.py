@@ -1,23 +1,29 @@
 """Writes index.html, si/index.html, ta/index.html, saved.html, 404.html, sitemap.xml and robots.txt into public/. Run: python build/pages.py"""
 import sys,json,os,html,datetime,re; os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')); sys.path.insert(0,'build'); sys.stdout.reconfigure(encoding='utf-8')
-from words import W,DIST
+from words import W,DIST,CODES,SUB
+from names import NAMES
+for l,n in NAMES.items(): open(f'public/data/names-{l}.json','w',encoding='utf-8',newline='\n').write(json.dumps(n,ensure_ascii=False,separators=(',',':')))
 E_DIST=['Colombo','Gampaha','Kalutara','Matale','Kandy','Nuwara Eliya','Galle','Matara','Hambantota','Jaffna','Kilinochchi','Mannar','Mullaitivu','Vavuniya','Trincomalee','Batticaloa','Ampara','Puttalam','Kurunegala','Anuradhapura','Polonnaruwa','Badulla','Monaragala','Kegalle','Ratnapura']
 BASE='https://ugc-zscore-course.netlify.app'; PATH={'en':'/','si':'/si/','ta':'/ta/'}; VID='jiakltnFf1s'; V=datetime.datetime.now().strftime('%m%d%H%M')
 import hashlib,glob; DV=hashlib.md5(b''.join(open(f,'rb').read() for f in sorted(glob.glob('public/data/*.json')))).hexdigest()[:8]   # new data, new address, so phones never keep an old file
-HB='https://www.ugc.ac.lk/downloads/admissions/Handbook_2025_26/student_handbook_english.pdf'; CO='https://www.ugc.ac.lk/downloads/admissions/cutoff_2026/COP_2025_2026-ENGLISH_Final.pdf'
+HBS={l:f'https://www.ugc.ac.lk/downloads/admissions/Handbook_2025_26/student_handbook_{n}.pdf' for l,n in(('en','english'),('si','sinhala'),('ta','tamil'))}
+COS={l:f'https://www.ugc.ac.lk/downloads/admissions/cutoff_2026/COP_2025_2026-{n}_Final.pdf' for l,n in(('en','ENGLISH'),('si','SINHALA'),('ta','ENGLISH'))}   # UGC has no Tamil cut-off sheet
 NOTO={'en':'','si':'&family=Noto+Sans+Sinhala:wght@400;600;800','ta':'&family=Noto+Sans+Tamil:wght@400;600;800'}
-JSKEYS='you e_z e_znum e_zrange e_zdot e_zdec e_d e_s e_rank e_dmax e_imax e_order e_sum e_load retry busy go res_line nofind clear g gd empty show hide easier harder last enough years year cut nqc notoff t_apt t_rule t_isl t_new t_nqc rk rk_in_i rk_out_i rk_q rk_m rk_o rk_src med eng streams share_text main main_h rest more main_more needs shared'.split()
+JSKEYS='you e_z e_znum e_zrange e_zdot e_zdec e_d e_s e_rank e_dmax e_imax e_order e_sum e_load retry busy go res_line nofind clear g gd empty show hide easier harder last enough years year cut nqc notoff t_apt t_rule t_isl t_new t_nqc rk rk_in_i rk_out_i rk_q rk_m rk_o rk_src med eng streams share_text main main_h rest more main_more needs shared t_prac ol common others e_sub e_dup e_pair e_fit e_gr e_f olg of_n notwith c_in c_n arts_no arts_b1 med_s med_t apt apt_p closed closed_p main_no'.split()
 h=html.escape
 def page(l):
-    w=W[l]; e=lambda k: h(w[k]); nb=lambda k: re.sub(r'(Z-score\S*)',r'<span class="nb">\1</span>',h(w[k]))   # keep Z-score on one line
+    w=W[l]; HB,CO=HBS[l],COS[l]; e=lambda k: h(w[k]); nb=lambda k: re.sub(r'(Z-score\S*)',r'<span class="nb">\1</span>',h(w[k]))   # keep Z-score on one line
     dn=DIST.get(l,E_DIST); slug=[d.lower().replace(' ','-') for d in E_DIST]
     order=sorted(range(25),key=lambda i:E_DIST[i]); opts=''.join(f'<option value="{slug[i]}">{h(dn[i])}</option>' for i in order)
-    js={k:w[k] for k in JSKEYS}; js['lang']=l; js['data']=DV; js['dist']={slug[i]:dn[i] for i in range(25)}
+    js={k:w[k] for k in JSKEYS}; js['lang']=l; js['data']=DV; js['sub']=dict(zip(CODES,SUB[l])); js['dist']={slug[i]:dn[i] for i in range(25)}
     alt=''.join(f'<link rel="alternate" hreflang="{x}" href="{BASE}{PATH[x]}">' for x in PATH)+f'<link rel="alternate" hreflang="x-default" href="{BASE}/">'
     ld=[{'@context':'https://schema.org','@type':'WebApplication','name':w['title'],'url':BASE+PATH[l],'inLanguage':l,'applicationCategory':'EducationalApplication','operatingSystem':'Any','offers':{'@type':'Offer','price':'0','priceCurrency':'LKR'},'publisher':{'@type':'Organization','name':'NerdByte','url':'https://www.youtube.com/@nerdbyteai'}},{'@context':'https://schema.org','@type':'FAQPage','inLanguage':l,'mainEntity':[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}} for q,a in w['faq']]}]
     safe=lambda o: json.dumps(o,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
     nav=''.join(f'<a href="{PATH[x]}" lang="{x}" hreflang="{x}"'+(' aria-current="page"' if x==l else '')+f'>{W[x]["lang"]}</a>' for x in PATH)
     st=''.join(f'<label class="pick"><input type="radio" name="stream" value="{c}"><span>{h(t)}</span></label>' for c,t in zip('BMCAET',w['streams']))
+    gr=lambda q,first: f'<option value="">{first}</option>'+''.join(f'<option>{c}</option>' for c in q)
+    al=''.join(f'<div class="sg"><select id="a{i}" aria-label="{h(w["subj"].replace("{n}",str(i)))}"><option value="">{e("pick")}</option></select><select id="gr{i}" aria-label="{h(w["subj"].replace("{n}",str(i)))}: {e("grade")}">{gr("ABCSF",e("grade"))}</select></div>' for i in (1,2,3))
+    ol=''.join(f'<div><label for="o{c}">{h(t)}</label><select id="o{c}">{gr("ABCSW","-")}</select></div>' for c,t in zip('EMSL',w['ol']))
     nx=''.join(f'<li><strong>{h(a)}</strong> {h(b)}</li>' for a,b in w['nx']); fq=''.join(f'<details><summary>{h(q)}</summary><p>{h(a)}</p></details>' for q,a in w['faq'])
     return f'''<!doctype html>
 <html lang="{l}">
@@ -50,6 +56,8 @@ def page(l):
    <div class="f big"><label for="z">{e('z')}</label><input id="z" name="z" type="text" inputmode="decimal" maxlength="12" placeholder="1.3456" aria-describedby="z-h z-e" required><p class="help" id="z-h">{e('z_help')}</p><p class="err" id="z-e" hidden></p></div>
    <div class="f"><label for="d">{e('district')}</label><select id="d" name="d" aria-describedby="d-h d-e" required><option value="">{e('choose')}</option>{opts}</select><p class="help" id="d-h">{e('district_help')}</p><p class="err" id="d-e" hidden></p></div>
    <fieldset class="f" id="s" aria-describedby="s-e"><legend>{e('stream')}</legend><div class="picks">{st}</div><p class="err" id="s-e" hidden></p></fieldset>
+   <fieldset class="f" id="a" aria-describedby="a-h a-e" hidden><legend>{e('als')}</legend><p class="help" id="a-h">{e('als_help')}</p>{al}<p class="err" id="a-e" hidden></p></fieldset>
+   <fieldset class="f" id="o" aria-describedby="o-h"><legend>{e('ols')}</legend><p class="help" id="o-h">{e('ols_help')}</p><div class="two four">{ol}</div></fieldset>
    <fieldset class="f"><legend>{e('ranks')}</legend><div class="two"><div><label for="dr">{e('drank')}</label><input id="dr" type="text" inputmode="numeric" maxlength="9" aria-describedby="dr-e"><p class="err" id="dr-e" hidden></p></div><div><label for="ir">{e('irank')}</label><input id="ir" type="text" inputmode="numeric" maxlength="9" aria-describedby="ir-e"><p class="err" id="ir-e" hidden></p></div></div></fieldset>
    <button class="go" type="submit">{e('go')}</button>
    <p class="priv">{e('privacy')}</p>
@@ -65,6 +73,8 @@ def page(l):
  <div id="rank" class="rank" hidden></div>
  <h2 id="rest" class="rest" hidden>{e('rest')}</h2>
  <div id="tiles" class="tiles"></div>
+ <p id="shut" class="shut" hidden></p>
+ <div id="apt" class="apt" hidden></div>
  <div id="lists"></div>
  <div class="next"><h2>{e('next')}</h2><ol>{nx}</ol><p class="btns"><a class="btn" href="{HB}" target="_blank" rel="noopener">{e('handbook')}</a><a class="btn" href="{CO}" target="_blank" rel="noopener">{e('cutoffs')}</a><button type="button" class="btn" id="print">{e('save')}</button><a class="btn wa" id="wa" href="https://wa.me/" target="_blank" rel="noopener">{e('share')}</a></p></div>
 </div></section>
@@ -80,7 +90,7 @@ def page(l):
 '''
 os.makedirs('public/si',exist_ok=True); os.makedirs('public/ta',exist_ok=True)
 for l,p in (('en','index.html'),('si','si/index.html'),('ta','ta/index.html')): open('public/'+p,'w',encoding='utf-8',newline='\n').write(page(l))
-F=['language','stream','district','zscore','district_rank_range','island_rank_range','very_likely','possible','unlikely']
+F=['language','stream','district','subjects','zscore','district_rank_range','island_rank_range','very_likely','possible','unlikely','not_open']
 open('public/saved.html','w',encoding='utf-8',newline='\n').write('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Saved</title></head><body><p>Saved.</p><form name="searches" method="POST" data-netlify="true" netlify-honeypot="website" action="/saved.html" hidden><input type="hidden" name="form-name" value="searches"><input name="website">'+''.join(f'<input name="{x}">' for x in F)+'</form></body></html>\n')
 open('public/404.html','w',encoding='utf-8',newline='\n').write('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Page not found | NerdByte</title><link rel="stylesheet" href="/assets/style.css"></head><body><main class="lost"><h1>This page does not exist</h1><p><a class="btn" href="/">English</a> <a class="btn" href="/si/">සිංහල</a> <a class="btn" href="/ta/">தமிழ்</a></p></main></body></html>\n')
 open('public/robots.txt','w',newline='\n').write(f'User-agent: *\nAllow: /\nDisallow: /saved.html\nSitemap: {BASE}/sitemap.xml\n')

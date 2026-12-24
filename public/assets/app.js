@@ -35,6 +35,61 @@
     if (Number(s) > max) return {ok: false, error: tooBig};
     return {ok: true, value: Number(s)};
   }
+  /* ---------- A/L subjects, grades and O/L grades ---------- */
+  var ALL = 'BIO CHE PHY CM HM MAT AGR ICT ACC BS ECO STA ET BST SFT GEO HIS POL LOG MED HEC BUD HIN CHR ISL BUC HIC CHC ISC GRC ART DAN MUS DRA SIN TAM ENG ARA PAL SAN CHI FRE GER HND JAP MAL RUS KOR CIV EEI AGT MEC FOT BRT'.split(' ');
+  var COMMON = {B: 'BIO CHE PHY AGR MAT', M: 'CM PHY CHE ICT HM', C: 'ACC BS ECO STA ICT', A: 'SIN TAM ENG GEO HIS POL LOG ECO MED ICT HEC BUC HIC CHC ISC ART DAN MUS DRA', E: 'ET SFT ICT MAT ENG ECO GEO BS ACC MED HEC ART AGR', T: 'BST SFT AGR ICT ENG ECO GEO BS ACC MED HEC ART MAT'};
+  var START = {B: ['BIO', 'CHE'], M: ['CM', 'PHY'], C: [], A: [], E: ['ET', 'SFT'], T: ['BST', 'SFT']};   // filled in for the student; only the third subject is left
+  /* the Arts baskets, UGC handbook 2025/2026 section 2.2.1.1 */
+  var TECH = 'CIV EEI AGT MEC FOT BRT'.split(' '), SOCIAL = 'ECO GEO HIS HEC AGR MAT CM MED ICT ACC STA POL LOG'.split(' ').concat(TECH), FAITH = 'BUD HIN CHR ISL BUC HIC CHC ISC GRC'.split(' '), ARTS = ['ART', 'DAN', 'MUS', 'DRA'], NATIONAL = ['SIN', 'TAM', 'ENG'], CLASSIC = ['ARA', 'PAL', 'SAN'], FOREIGN = 'CHI FRE GER HND JAP MAL RUS KOR'.split(' '), LANG = NATIONAL.concat(CLASSIC, FOREIGN), BASKETS = SOCIAL.concat(FAITH, ARTS, LANG);
+  var SAME = [['BUD', 'BUC'], ['HIN', 'HIC'], ['CHR', 'CHC'], ['ISL', 'ISC']], RANK = {A: 5, B: 4, C: 3, S: 2, F: 1, W: 1};
+  function of(a, list) { return a.filter(function (x) { return list.indexOf(x) >= 0; }); }
+  /* do these three subjects belong to the stream at all? Kept loose on purpose: only a clear mistake stops the student */
+  function fits(a, s) {
+    var n = function (t) { return of(a, t.split(' ')).length; };
+    return s === 'B' ? n('BIO AGR') > 0 && n('BIO AGR CHE PHY MAT CM HM') > 1 : s === 'M' ? n('CM HM MAT') > 0 && n('CM HM MAT PHY CHE ICT') > 1 : s === 'C' ? n('BS ECO ACC') > 0 && n('BS ECO ACC STA') > 1 : s === 'E' ? n('ET SFT') === 2 : s === 'T' ? n('BST SFT') === 2 : of(a, BASKETS).length > 1;
+  }
+  function checkSubjects(a, g, s) {
+    a = a.map(function (x) { return ALL.indexOf(x) >= 0 ? x : ''; }); g = (g || []).map(function (x) { return 'ABCSF'.indexOf(x) >= 0 ? x : ''; });
+    if (a.length !== 3 || a.indexOf('') >= 0) return {error: 'e_sub', at: Math.max(0, a.indexOf(''))};
+    for (var k = 1; k < 3; k++) if (a.indexOf(a[k]) < k) return {error: 'e_dup', at: k};
+    for (k = 0; k < SAME.length; k++) if (of(a, SAME[k]).length === 2) return {error: 'e_pair', subs: SAME[k], at: a.indexOf(SAME[k][1])};
+    if (!fits(a, s)) return {error: 'e_fit', stream: s, at: 2};
+    var n = g.filter(Boolean).length; if (n && n < 3) return {error: 'e_gr', at: g.indexOf(''), grade: true};
+    if (g.indexOf('F') >= 0) return {error: 'e_f', at: g.indexOf('F'), grade: true};
+    return null;
+  }
+  function artsRule(a) { // 0 allowed, 1 not allowed, 2 the handbook is not clear: ask the student to check, 3 no subject from basket 1
+    if (of(a, BASKETS).length < 3 || of(a, TECH).length > 1 || of(a, FAITH).length > 2 || of(a, ARTS).length > 2) return 1;
+    var nat = of(a, NATIONAL).length, cla = of(a, CLASSIC).length, lang = of(a, LANG).length;
+    if (lang === 3) return nat === 3 || (nat === 1 && cla === 2) ? 0 : nat === 2 && cla === 1 ? 2 : 1;
+    if (!of(a, SOCIAL).length) return lang === 2 ? 0 : 3;   // two languages with a religion, civilization or aesthetic subject
+    return of(a, ['AGR', 'MAT', 'CM']).length > 1 || of(a, ['ACC', 'STA']).length > 1 ? 2 : 0;   // written as one choice in the handbook
+  }
+  function palee(a) { return of(a, BASKETS).length === 3 && of(a, LANG).length < 3 && of(a, FAITH).length < 2 && of(a, TECH).length < 2 && of(a, ['ACC', 'STA', 'ECO']).length < 2; }
+  /* one course against one student. no = why the course is closed, ask = what the student still has to check, cost = how far away it is */
+  function open(rules, v) {
+    var no = [], ask = [], cost = 0;
+    (rules || []).forEach(function (r) {
+      var have, k = r[0];
+      if (k === 'a') {
+        var list = r[3].split(' '); have = of(v.a, list);
+        if (have.length < r[1]) { no.push({k: 'sub', n: r[1] - have.length, list: list.filter(function (x) { return have.indexOf(x) < 0; })}); cost += r[1] - have.length; }
+        else if (r[2] !== 'S') {
+          var why = {k: 'gr', n: r[1], g: r[2], list: have}; if (!v.g) ask.push(why);
+          else if (have.filter(function (x) { return RANK[v.g[v.a.indexOf(x)]] >= RANK[r[2]]; }).length < r[1]) { no.push(why); cost++; }
+        }
+      } else if (k === 'l') { have = v.a.filter(function (x) { return r[1].split(' ').indexOf(x) < 0; }); if (have.length) { no.push({k: 'with', list: have}); cost += have.length; } }
+      else if (k === 'o') { var w = {k: 'ol', s: r[1], g: r[2]}, got = v.o && v.o[r[1]]; if (!got) ask.push(w); else if (RANK[got] < RANK[r[2]]) { no.push(w); cost++; } }
+      else if (k === 't') { if (r[1].indexOf(v.s) < 0) { no.push({k: 'rule'}); cost += 9; } }
+      else if (k === 'r') { var t = artsRule(v.a); if (t === 1 || t === 3) { no.push({k: t === 1 ? 'arts' : 'basket'}); cost++; } else if (t) ask.push({k: 'rule'}); }
+      else if (k === 'p') { if (!palee(v.a)) { no.push({k: 'arts'}); cost++; } }
+      else if (k === 'x') { // one of several sets is enough: take the open one with the least left to check, else the nearest one
+        var best = r[1].map(function (q) { return open(q, v); }).sort(function (p, q) { return (p.no.length > 0) - (q.no.length > 0) || (p.no.length ? p.cost - q.cost : p.ask.length - q.ask.length); })[0];
+        no = no.concat(best.no); ask = ask.concat(best.ask); cost += best.cost;
+      }
+    });
+    return {no: no, ask: ask, cost: cost};
+  }
   function checkAll(f) {
     var e = {}, z = checkZ(f.z), d = checkRank(f.dr, MAX_DISTRICT_RANK, 'e_dmax'), i = checkRank(f.ir, MAX_ISLAND_RANK, 'e_imax');
     if (!z.ok) e.z = z;
@@ -43,7 +98,10 @@
     if (!d.ok) e.dr = d;
     if (!i.ok) e.ir = i;
     if (d.ok && i.ok && d.value && i.value && d.value > i.value) e.dr = {error: 'e_order'};
-    return {ok: !Object.keys(e).length, errors: e, value: {z: z.value, d: f.d, s: f.s, dr: d.value, ir: i.value}};
+    var a = null, g = null, o = {};
+    if (f.a && !e.s) { var c = checkSubjects(f.a, f.g, f.s); if (c) e.a = c; else { a = f.a.slice(); g = f.g && f.g[0] ? f.g.slice() : null; } }
+    ['E', 'M', 'S', 'L'].forEach(function (k) { var x = f.o && f.o[k]; if (x && 'ABCSW'.indexOf(x) >= 0) o[k] = x; });
+    return {ok: !Object.keys(e).length, errors: e, value: {z: z.value, d: f.d, s: f.s, a: a, g: g, o: o, dr: d.value, ir: i.value}};
   }
 
   /* ---------- the three groups. row = [ten years, [middle, low, high] or 0]; numbers are Z-scores times 10,000 ---------- */
@@ -60,10 +118,11 @@
     return r;
   }
   function find(courses, rows, v) {
-    var g = [[], [], [], []];
+    var g = [[], [], [], [], []];   // very likely, possible, unlikely, no recent cut-off, not open with these subjects or grades
     courses.forEach(function (c, i) {
       if (!(c[2] & BITS[v.s])) return;
-      var j = judge(rows[i], v.z); j.i = i; j.own = !(c[2] & ~HOME[v.s]); j.need = (c[4] && c[4][v.s]) || ''; j.name = c[0]; j.uni = c[1]; j.flags = c[3]; j.years = rows[i][0]; g[j.group].push(j);
+      var j = judge(rows[i], v.z); j.i = i; j.own = !(c[2] & ~HOME[v.s]); j.name = c[0]; j.uni = c[1]; j.flags = c[3]; j.lang = c[5]; j.years = rows[i][0];
+      var t = v.a ? open(c[4], v) : {no: [], ask: []}; j.no = t.no; j.ask = t.ask; g[t.no.length ? 4 : j.group].push(j);
     });
     var key = function (j) { return j.line ? j.line[0] : -1e9; };
     /* the stream's own courses, then those shared with other streams; highest line first; in "possible" the ones you pass come first, then the ones just above you, nearest first */
@@ -74,7 +133,8 @@
   var MAIN = {B: ['Medicine'], M: ['Engineering', 'Engineering (Earth Resources)', 'Engineering (Textile and Apparel)'], C: ['Management'], A: ['Law'], E: ['Engineering Technology (ET)'], T: ['Biosystems Technology (BST)']};
   function split(g, s) {
     var is = function (j) { return MAIN[s].indexOf(j.name) >= 0; }, not = function (j) { return !is(j); };
-    var near = g[0].filter(is).concat(g[1].filter(is)); if (!near.length) return {near: [], far: [], rest: g};
+    var near = g[0].filter(is).concat(g[1].filter(is)), shut = (g[4] || []).filter(is).filter(function (j) { return j.group < 2; })[0] || null;   // the Z-score is enough, but a subject or grade is missing
+    if (!near.length) return {near: [], far: [], rest: g, shut: shut};
     return {near: near, far: g[2].filter(is).concat(g[3].filter(is)), rest: g.map(function (a) { return a.filter(not); })};
   }
   function range(n) { // what we save instead of the exact rank
@@ -90,7 +150,8 @@
     if (v.dr) o.push({key: v.dr <= q ? 'rk_q' : v.dr <= m + q ? 'rk_m' : 'rk_o', r: v.dr, m: m, q: q, t: m + q});
     return o;
   }
-  var api = {checkZ: checkZ, checkRank: checkRank, checkAll: checkAll, judge: judge, find: find, split: split, MAIN: MAIN, range: range, rankCheck: rankCheck, DISTRICTS: DISTRICTS, SEATS: SEATS, BITS: BITS, MAX_DISTRICT_RANK: MAX_DISTRICT_RANK, MAX_ISLAND_RANK: MAX_ISLAND_RANK};
+  function tests(g) { return g[0].concat(g[1]).filter(function (j) { return j.flags & 1; }); }   // aptitude or practical test courses within reach
+  var api = {ALL: ALL, COMMON: COMMON, START: START, checkSubjects: checkSubjects, artsRule: artsRule, open: open, tests: tests, checkZ: checkZ, checkRank: checkRank, checkAll: checkAll, judge: judge, find: find, split: split, MAIN: MAIN, range: range, rankCheck: rankCheck, DISTRICTS: DISTRICTS, SEATS: SEATS, BITS: BITS, MAX_DISTRICT_RANK: MAX_DISTRICT_RANK, MAX_ISLAND_RANK: MAX_ISLAND_RANK};
   if (typeof document === 'undefined') { root.ZF = api; return; }
 
   /* ---------- page ---------- */
@@ -111,17 +172,31 @@
   }
   $('c-all').setAttribute('d', path(-2.6, 3.2, true)); $('c-line').setAttribute('d', path(-2.6, 3.2)); $('c-mid').setAttribute('x1', X(0)); $('c-mid').setAttribute('x2', X(0)); $('c-mid').setAttribute('y1', 256); $('c-mid').setAttribute('y2', Yy(0)); $('c-avg').setAttribute('x', X(0)); flag(1.3);
 
+  /* subjects: the usual ones of the stream first, then all others */
+  var SEL = ['a1', 'a2', 'a3', 'gr1', 'gr2', 'gr3'].map($);
+  function names(list, sep) { return list.map(function (c) { return W.sub[c]; }).join(sep || ', '); }
+  function subjects(s) {
+    var near = COMMON[s].split(' '), groups = [[W.common, near], [W.others, ALL.filter(function (c) { return near.indexOf(c) < 0; })]];
+    [0, 1, 2].forEach(function (k) {
+      var b = SEL[k]; while (b.options.length > 1) b.remove(1); b.querySelectorAll('optgroup').forEach(function (x) { x.remove(); });
+      groups.forEach(function (g) { var o = el('optgroup'); o.label = g[0]; g[1].forEach(function (c) { var p = el('option', '', W.sub[c]); p.value = c; o.appendChild(p); }); b.appendChild(o); });
+      b.value = START[s][k] || ''; SEL[k + 3].value = '';
+    });
+    $('a').hidden = false; show('a', null);
+  }
+
   /* errors */
-  var FIELDS = ['z', 'd', 's', 'dr', 'ir'];
-  function control(f) { return f === 's' ? form.querySelector('input[name=stream]') : $(f); }
+  var FIELDS = ['z', 'd', 's', 'a', 'dr', 'ir'], subjectAt = $('a1');
+  function control(f) { return f === 's' ? form.querySelector('input[name=stream]') : f === 'a' ? subjectAt : $(f); }
   function show(f, err) {
-    var p = $(f + '-e'), box = f === 's' ? $('s') : $(f), msg = err ? fill(W[err.error], {v: err.hint || ''}) : '';
+    var p = $(f + '-e'), box = $(f), msg = err ? fill(W[err.error], {v: err.subs ? names(err.subs) : err.stream ? W.streams['BMCAET'.indexOf(err.stream)] : err.hint || ''}) : '';
     p.textContent = msg; p.hidden = !err; box.classList.toggle('bad', !!err);
     if (f === 's') form.querySelectorAll('input[name=stream]').forEach(function (r) { if (err) r.setAttribute('aria-invalid', 'true'); else r.removeAttribute('aria-invalid'); });
+    else if (f === 'a') { SEL.forEach(function (x) { x.removeAttribute('aria-invalid'); x.classList.remove('bad'); }); if (err) { subjectAt = $((err.grade ? 'gr' : 'a') + (err.at + 1)); subjectAt.setAttribute('aria-invalid', 'true'); subjectAt.classList.add('bad'); } }
     else if (err) box.setAttribute('aria-invalid', 'true'); else box.removeAttribute('aria-invalid');
     return msg;
   }
-  function read() { var s = form.querySelector('input[name=stream]:checked'); return {z: $('z').value, d: $('d').value, s: s ? s.value : '', dr: $('dr').value, ir: $('ir').value}; }
+  function read() { var s = form.querySelector('input[name=stream]:checked'); return {z: $('z').value, d: $('d').value, s: s ? s.value : '', a: [$('a1').value, $('a2').value, $('a3').value], g: [$('gr1').value, $('gr2').value, $('gr3').value], o: {E: $('oE').value, M: $('oM').value, S: $('oS').value, L: $('oL').value}, dr: $('dr').value, ir: $('ir').value}; }
   function report(errors) {
     var box = $('errors'), list = el('ul'); box.textContent = '';
     FIELDS.forEach(function (f) { var m = show(f, errors[f]); if (m) { var li = el('li'), a = el('a', '', m); a.href = '#' + (f === 's' ? 's' : f); a.addEventListener('click', function (e) { e.preventDefault(); control(f).focus(); }); li.appendChild(a); list.appendChild(li); } });
@@ -131,10 +206,10 @@
   var tried = false;
   $('z').addEventListener('input', function () { var c = checkZ(this.value); if (c.ok) flag(c.value); });
   form.addEventListener('focusout', function (e) { // check one field when the student leaves it, but never complain about an empty field before the button is pressed
-    var f = e.target.id; if (FIELDS.indexOf(f) < 0 || (!tried && !e.target.value.trim())) return;
+    var f = e.target.id; if (f === 'a' || FIELDS.indexOf(f) < 0 || (!tried && !e.target.value.trim())) return;
     var c = checkAll(read()); show(f, c.errors[f]); if (f === 'ir' && $('dr').value) show('dr', c.errors.dr);
   });
-  form.addEventListener('change', function (e) { if (e.target.name === 'stream') show('s', null); if (e.target.id === 'd' && e.target.value) show('d', null); });
+  form.addEventListener('change', function (e) { if (e.target.name === 'stream') { show('s', null); subjects(e.target.value); } if (SEL.indexOf(e.target) >= 0) { var c = checkAll(read()).errors.a, wait = c && (c.error === 'e_sub' || c.error === 'e_gr'); show('a', wait && !tried ? null : c); } if (e.target.id === 'd' && e.target.value) show('d', null); });
 
   /* data, with a time limit and one more try */
   var cache = {};
@@ -149,7 +224,9 @@
   function sound(c, r) { return c && Array.isArray(c.courses) && Array.isArray(r) && r.length === c.courses.length && c.years.length === 10 && r.every(function (x) { return Array.isArray(x[0]) && x[0].length === 10; }); }
 
   /* one course */
-  var YEARS = [];
+  var YEARS = [], LOCAL = {c: {}, u: {}};   // official Sinhala or Tamil names, with the English name kept under them
+  function nameOf(j) { return LOCAL.c[j.name] || j.name; }
+  function uniOf(j) { return LOCAL.u[j.uni] || j.uni; }
   function place(q, z) { return Math.max(1.5, Math.min(98.5, 50 + (q / 10000 - z) / 0.8 * 50)); }
   function strip(j, z) {
     var s = el('div', 'strip'), n = 0; s.setAttribute('aria-hidden', 'true');
@@ -162,16 +239,25 @@
     for (var k = 9; k >= 0; k--) { var q = j.years[k], li = el('li', q ? (q0 >= q ? 'yes' : 'no') : 'nil'); li.appendChild(el('span', '', YEARS[k])); li.appendChild(el('b', '', q ? (q / 10000).toFixed(4) : q === null ? 'NQC' : '\u2212')); li.appendChild(el('small', '', q ? (q0 >= q ? W.easier : W.harder) : q === null ? W.nqc.replace(/ ?\(NQC\)/, '') : W.notoff)); u.appendChild(li); }
     return u;
   }
+  function says(r) { // one rule in words
+    if (r.k === 'ol') return fill(W.needs, {x: fill(W.olg, {x: W.ol['EMSL'.indexOf(r.s)], g: r.g})});
+    if (r.k === 'with') return fill(W.notwith, {x: names(r.list)});
+    if (r.k === 'arts') return W.arts_no; if (r.k === 'basket') return W.arts_b1;
+    if (r.k === 'gr') return fill(W.needs, {x: r.n >= r.list.length ? fill(W.c_in, {g: r.g, x: names(r.list)}) : r.n > 1 ? fill(W.c_n, {g: r.g, n: r.n}) : fill(W.c_in, {g: r.g, x: names(r.list, ' / ')})});
+    if (r.k === 'sub') { var x = r.n >= r.list.length ? names(r.list) : names(r.list.slice(0, 5), ' / ') + (r.list.length > 5 ? ' / ...' : ''); return fill(W.needs, {x: r.n > 1 && r.n < r.list.length ? fill(W.of_n, {n: r.n, x: x}) : x}); }
+    return W.t_rule;
+  }
   function course(j, z, badge) {
     var li = el('li', 'row g' + j.group), a = el('div', 'who'), tags = el('p', 'tags'), f = el('div', 'facts');
     if (badge) tags.appendChild(el('span', 'badge g' + j.group, W.g[j.group]));
-    li.dataset.find = (j.name + ' ' + j.uni).toLowerCase();
-    a.appendChild(el('h4', '', j.name)); a.appendChild(el('p', 'uni', j.uni));
-    if (j.flags & 1) tags.appendChild(el('span', 'warn', W.t_apt)); if (j.need) tags.appendChild(el('span', 'need', fill(W.needs, {x: j.need}))); else if (j.flags & 4) tags.appendChild(el('span', '', W.t_rule)); if (j.flags & 2) tags.appendChild(el('span', '', W.t_isl));
-    if (j.had && j.had < 4) tags.appendChild(el('span', '', W.t_new)); if (j.nqcNow && j.line) tags.appendChild(el('span', 'warn', W.t_nqc));
+    li.dataset.i = j.i; li.dataset.en = j.name; li.dataset.find = (j.name + ' ' + j.uni + ' ' + nameOf(j) + ' ' + uniOf(j)).toLowerCase();
+    a.appendChild(el('h4', '', nameOf(j))); if (nameOf(j) !== j.name) { var en = el('p', 'en', j.name); en.lang = 'en'; a.appendChild(en); } a.appendChild(el('p', 'uni', uniOf(j)));
+    if (j.no.length) j.no.forEach(function (r) { tags.appendChild(el('span', 'shut_', says(r))); }); else j.ask.forEach(function (r) { tags.appendChild(el('span', 'need', says(r))); });
+    if (j.flags & 1) tags.appendChild(el('span', 'test', j.flags & 4 ? W.t_prac : W.t_apt)); if (j.lang) tags.appendChild(el('span', '', j.lang === 's' ? W.med_s : W.med_t)); if (j.flags & 2) tags.appendChild(el('span', '', W.t_isl));
+    if (j.had && j.had < 4) tags.appendChild(el('span', '', W.t_new)); if (j.nqcNow && j.line) tags.appendChild(el('span', '', W.t_nqc));
     if (tags.children.length) a.appendChild(tags);
     if (j.last !== null) { var p = el('p', 'cut'); p.appendChild(el('span', '', W.last + ' (' + YEARS[j.last] + ')')); p.appendChild(el('b', '', (j.years[j.last] / 10000).toFixed(4))); f.appendChild(p); f.appendChild(el('p', 'often', fill(W.enough, {a: j.enough, b: j.had}))); }
-    var d = el('button', 'link more', W.years); d.type = 'button'; d.setAttribute('aria-expanded', 'false'); d.setAttribute('aria-label', W.years + ': ' + j.name + ', ' + j.uni);
+    var d = el('button', 'link more', W.years); d.type = 'button'; d.setAttribute('aria-expanded', 'false'); d.setAttribute('aria-label', W.years + ': ' + nameOf(j) + ', ' + uniOf(j));
     d.addEventListener('click', function () { var u = li.querySelector('.yrs'); if (!u) { u = history(j, z); li.appendChild(u); u.hidden = true; } u.hidden = !u.hidden; d.setAttribute('aria-expanded', String(!u.hidden)); }); f.appendChild(d);
     li.appendChild(a); li.appendChild(strip(j, z)); li.appendChild(f); return li;
   }
@@ -180,8 +266,8 @@
   var shown = null, FIRST = 12;
   function axis(z) { var ax = el('div', 'axis'), ai = el('div'); ax.setAttribute('aria-hidden', 'true'); ai.appendChild(el('span', '', W.easier)); ai.appendChild(el('b', '', W.you + ' ' + z.toFixed(4))); ai.appendChild(el('span', '', W.harder)); ax.appendChild(ai); return ax; }
   /* adds rows, with one small heading where the courses shared with other streams begin */
-  function put(ul, list, z, badge) {
-    list.forEach(function (j) { if (!badge && !j.own && ul.querySelector('.own') && !ul.querySelector('.shared')) ul.appendChild(el('li', 'shared', W.shared)); var r = course(j, z, badge); if (j.own) r.classList.add('own'); ul.appendChild(r); });
+  function put(ul, list, z, badge, plain) {
+    list.forEach(function (j) { if (!badge && !plain && !j.own && ul.querySelector('.own') && !ul.querySelector('.shared')) ul.appendChild(el('li', 'shared', W.shared)); var r = course(j, z, badge); if (j.own) r.classList.add('own'); ul.appendChild(r); });
   }
   /* a button that adds more rows to a list: used for long groups and for the harder universities of the main course */
   function moreRows(s, ul, list, z, text, badge) {
@@ -190,19 +276,21 @@
     b.addEventListener('click', function () { var n = ul.children.length; s.rest_(); filter(); var x = ul.children[n]; if (x) { x.tabIndex = -1; x.focus({preventScroll: true}); } }); s.appendChild(b);
   }
   function mainCourse(p, v) {
-    var box = $('first'); box.textContent = ''; $('rest').hidden = !p.near.length; if (!p.near.length) return;
-    var name = W.main['BMCAET'.indexOf(v.s)], s = el('section', 'group main'), h = el('div', 'ghead'), ul = el('ul', 'rows'), a = p.near.filter(function (j) { return j.group === 0; }).length, b = p.near.length - a;
-    h.appendChild(el('h3', '', fill(W.main_h, {c: name}))); h.appendChild(el('p', '', [a ? a + ' ' + W.g[0].toLowerCase() : '', b ? b + ' ' + W.g[1].toLowerCase() : ''].filter(Boolean).join(', ')));
+    var box = $('first'); box.textContent = ''; $('rest').hidden = !p.near.length; var name = W.main['BMCAET'.indexOf(v.s)];
+    if (p.shut) { var m = el('div', 'mainno'), t = el('p', 'tags'); m.appendChild(el('h3', '', fill(W.main_no, {c: name}))); p.shut.no.forEach(function (r) { t.appendChild(el('span', 'shut_', says(r))); }); m.appendChild(t); box.appendChild(m); }
+    if (!p.near.length) return;
+    var s = el('section', 'group main'), h = el('div', 'ghead'), ul = el('ul', 'rows'), a = p.near.filter(function (j) { return j.group === 0; }).length, b = p.near.length - a;
+    h.appendChild(el('h3', '', fill(W.main_h, {c: name}))); h.appendChild(el('p', '', [a ? W.g[0] + ': ' + a : '', b ? W.g[1] + ': ' + b : ''].filter(Boolean).join(', ')));
     s.appendChild(h); s.appendChild(axis(v.z)); p.near.forEach(function (j) { ul.appendChild(course(j, v.z, true)); }); s.appendChild(ul);
     if (p.far.length) moreRows(s, ul, p.far, v.z, fill(W.main_more, {n: p.far.length}), true); box.appendChild(s);
   }
   function group(k, list, z) {
     var s = el('section', 'group g' + k), h = el('div', 'ghead'), ul = el('ul', 'rows'), folded = k >= 2 && list.length > 0; s.id = 'g' + k;
-    var t = el('h3', '', W.g[k]); t.tabIndex = -1; t.appendChild(el('span', 'n', list.length)); h.appendChild(t); h.appendChild(el('p', '', list.length ? W.gd[k] : W.empty[k])); s.appendChild(h);
+    var t = el('h3', '', W.g[k]); t.tabIndex = -1; t.appendChild(el('span', 'n', list.length)); h.appendChild(t); h.appendChild(el('p', '', k === 4 ? W.closed_p : list.length ? W.gd[k] : W.empty[k])); s.appendChild(h);
     if (list.length) {
       var ax = null;
       if (k < 3) ax = axis(z);
-      var add = function () { put(ul, list, z); };
+      var add = function () { put(ul, list, z, false, k === 4); };
       if (folded) {
         ul.hidden = true; if (ax) ax.hidden = true; var b = el('button', 'btn fold', fill(W.show, {n: list.length})); b.type = 'button'; b.setAttribute('aria-expanded', 'false');
         s.open_ = function (on) { if (on && !ul.children.length) add(); ul.hidden = !on; if (ax) ax.hidden = !on; b.setAttribute('aria-expanded', String(on)); b.textContent = on ? W.hide : fill(W.show, {n: list.length}); };
@@ -213,15 +301,29 @@
     }
     return s;
   }
+  function goTo(s) { if (s.open_) s.open_(true); filter(); s.scrollIntoView({behavior: calm() ? 'auto' : 'smooth'}); s.querySelector('h3').focus({preventScroll: true}); }
+  /* the courses with an aptitude or practical test that are within reach: easy to miss, because the student must apply for the test separately */
+  function aptitude(list) {
+    var box = $('apt'); box.textContent = ''; box.hidden = !list.length; if (!list.length) return;
+    box.appendChild(el('h3', '', fill(W.apt, {n: list.length}))); box.appendChild(el('p', '', W.apt_p)); var ul = el('ul');
+    list.forEach(function (j, k) {
+      var li = el('li'), b = el('button'), t = el('span', 'nm'); li.hidden = k >= 4 && list.length > 5; b.type = 'button'; b.dataset.en = j.name; t.appendChild(el('b', '', nameOf(j))); t.appendChild(el('span', '', uniOf(j))); b.appendChild(t); b.appendChild(el('span', 'badge g' + j.group, W.g[j.group]));
+      b.addEventListener('click', function () { $('q').value = ''; document.querySelectorAll('#first .group, #lists .group').forEach(function (s) { if (s.rest_ && !document.querySelector('[data-i="' + j.i + '"]')) s.rest_(); }); filter(); var r = document.querySelector('[data-i="' + j.i + '"]'); if (r) { r.scrollIntoView({behavior: 'instant', block: 'center'}); r.tabIndex = -1; r.focus({preventScroll: true}); } });
+      li.appendChild(b); ul.appendChild(li);
+    }); box.appendChild(ul);
+    if (list.length > 5) { var more = el('button', 'btn fold', fill(W.more, {n: list.length - 4})); more.type = 'button'; more.addEventListener('click', function () { [].forEach.call(ul.children, function (x) { x.hidden = false; }); more.remove(); ul.children[4].firstChild.focus({preventScroll: true}); }); box.appendChild(more); }
+  }
   function draw(all, v) {
     var p = split(all, v.s), g = p.rest; mainCourse(p, v);
     var tiles = $('tiles'), lists = $('lists'); tiles.textContent = ''; lists.textContent = ''; $('q').value = '';
     $('out-l').textContent = fill(W.res_line, {z: v.z.toFixed(4), d: W.dist[v.d], s: W.streams['BMCAET'.indexOf(v.s)]});
     [0, 1, 2].forEach(function (k) {
       var b = el('button', 'tile g' + k); b.type = 'button'; b.appendChild(el('b', '', g[k].length)); b.appendChild(el('span', '', W.g[k]));
-      b.addEventListener('click', function () { var s = $('g' + k); if (s.open_) s.open_(true); filter(); s.scrollIntoView({behavior: calm() ? 'auto' : 'smooth'}); s.querySelector('h3').focus({preventScroll: true}); }); tiles.appendChild(b);
+      b.addEventListener('click', function () { goTo($('g' + k)); }); tiles.appendChild(b);
     });
-    [0, 1, 2, 3].forEach(function (k) { if (k < 3 || g[k].length) lists.appendChild(group(k, g[k], v.z)); });
+    aptitude(tests(all));
+    var c = $('shut'), cn = g[4].length; c.textContent = ''; c.hidden = !cn; if (cn) { var cb = el('button', 'link', fill(W.closed, {n: cn})); cb.type = 'button'; cb.addEventListener('click', function () { goTo($('g4')); }); c.appendChild(cb); }
+    [0, 1, 2, 3, 4].forEach(function (k) { if (k < 3 || g[k].length) lists.appendChild(group(k, g[k], v.z)); });
     var r = $('rank'), rc = rankCheck(v); r.textContent = ''; r.hidden = !rc.length;
     if (rc.length) { r.appendChild(el('h3', '', W.rk)); rc.forEach(function (o) { r.appendChild(el('p', o.key === 'rk_o' || o.key === 'rk_out_i' ? 'out_' : 'in_', fill(W[o.key], {r: num(o.r), n: num(o.n || 0), m: o.m, q: o.q, t: o.t, d: W.dist[v.d], c: v.s === 'B' ? W.med : W.eng}))); }); r.appendChild(el('p', 'small', W.rk_src)); }
     var none = el('p', 'none'); none.id = 'none'; none.hidden = true; lists.appendChild(none);
@@ -241,7 +343,7 @@
   /* save the search (Netlify Forms). It must never disturb the student: errors are ignored, the same search is sent once, at most 30 per visit. */
   var sent = {}, count = 0;
   function save(v, g) {
-    var o = {'form-name': 'searches', website: '', language: W.lang, stream: {B: 'Biology', M: 'Maths', C: 'Commerce', A: 'Arts', E: 'Engineering Technology', T: 'Biosystems Technology'}[v.s], district: v.d, zscore: v.z.toFixed(2), district_rank_range: range(v.dr), island_rank_range: range(v.ir), very_likely: g[0].length, possible: g[1].length, unlikely: g[2].length};
+    var o = {'form-name': 'searches', website: '', language: W.lang, stream: {B: 'Biology', M: 'Maths', C: 'Commerce', A: 'Arts', E: 'Engineering Technology', T: 'Biosystems Technology'}[v.s], district: v.d, subjects: v.a ? v.a.slice().sort().join(' ') : '', zscore: v.z.toFixed(2), district_rank_range: range(v.dr), island_rank_range: range(v.ir), very_likely: g[0].length, possible: g[1].length, unlikely: g[2].length, not_open: g[4].length};
     var body = new URLSearchParams(o).toString(); if (sent[body] || count >= 30) return; sent[body] = 1; count++;
     try { fetch('/saved.html', {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: body, keepalive: true}).catch(function () {}); } catch (e) { /* offline */ }
   }
@@ -251,9 +353,9 @@
     e.preventDefault(); tried = true; var c = checkAll(read()), b = form.querySelector('.go'); report(c.errors);
     if (!c.ok) { $('errors').focus(); return; }
     var v = c.value, me = ++turn; flag(v.z); b.disabled = true; b.textContent = W.busy;
-    Promise.all([get('/data/courses.json?v=' + W.data), get('/data/' + v.d + '.json?v=' + W.data)]).then(function (r) {
+    Promise.all([get('/data/courses.json?v=' + W.data), get('/data/' + v.d + '.json?v=' + W.data), W.lang === 'en' ? LOCAL : get('/data/names-' + W.lang + '.json?v=' + W.data).catch(function () { return LOCAL; })]).then(function (r) {
       if (me !== turn) return; if (!sound(r[0], r[1])) throw new Error('data');
-      YEARS = r[0].years; var g = find(r[0].courses, r[1], v); shown = v; draw(g, v); $('out').hidden = false; document.body.classList.add('done');
+      LOCAL = r[2] && r[2].c && r[2].u ? r[2] : LOCAL; YEARS = r[0].years; var g = find(r[0].courses, r[1], v); shown = v; draw(g, v); $('out').hidden = false; document.body.classList.add('done');
       $('out').scrollIntoView({behavior: calm() ? 'auto' : 'smooth'}); $('out-h').focus({preventScroll: true}); save(v, g);
     }).catch(function () {
       var box = $('errors'); box.textContent = ''; box.appendChild(el('strong', '', W.e_load)); var a = el('button', 'link', W.retry); a.type = 'button'; a.addEventListener('click', function () { box.hidden = true; form.requestSubmit(); }); box.appendChild(a); box.hidden = false; box.focus();
