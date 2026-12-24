@@ -48,3 +48,9 @@ test('the main course of the stream comes first when it is within reach (owner e
   for (const d of F.DISTRICTS) for (const s of 'BMCAET') for (const q of [0.4, 1.1, 1.8, 2.6]) { const g = F.find(C.courses, D[d], {z: q, s}), x = F.split(g, s); assert.equal(x.near.length + x.far.length + x.rest.flat().length, g.flat().length); }
   for (const s of 'BMCAET') assert.ok(F.MAIN[s].every((n) => C.courses.some((c) => c[0] === n && c[2] & F.BITS[s])), s);
 });
+test('subject needs come from the handbook and own courses come first (owner question: is Physiotherapy valid for Maths?)', () => {
+  const need = (n, s) => { const c = C.courses.find((x) => x[0] === n); return c[4] ? c[4][s] || '' : ''; };
+  assert.equal(need('Physiotherapy', 'M'), 'Chemistry, O/L English S'); assert.equal(need('Applied Chemistry', 'M'), 'Chemistry'); assert.equal(need('Engineering', 'M'), 'Chemistry'); assert.equal(need('Physical Science', 'M'), 'Chemistry / Higher Maths'); assert.equal(need('Nursing', 'B'), 'Physics, O/L English S'); assert.equal(need('Software Engineering', 'M'), '');
+  for (const c of C.courses) if (c[4]) for (const s of Object.keys(c[4])) assert.ok(c[2] & F.BITS[s], c[0] + s);
+  const g = F.split(F.find(C.courses, D.matale, {z: 1.8228, s: 'M'}), 'M').rest; for (const a of g) { const o = [...a].map((j) => j.own); assert.equal(o.indexOf(false) < 0 || !o.slice(o.indexOf(false)).includes(true), true); } assert.ok(g[0][0].own && g[0][0].name !== 'Physiotherapy');
+});

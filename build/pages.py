@@ -3,15 +3,16 @@ import sys,json,os,html,datetime,re; os.chdir(os.path.join(os.path.dirname(os.pa
 from words import W,DIST
 E_DIST=['Colombo','Gampaha','Kalutara','Matale','Kandy','Nuwara Eliya','Galle','Matara','Hambantota','Jaffna','Kilinochchi','Mannar','Mullaitivu','Vavuniya','Trincomalee','Batticaloa','Ampara','Puttalam','Kurunegala','Anuradhapura','Polonnaruwa','Badulla','Monaragala','Kegalle','Ratnapura']
 BASE='https://ugc-zscore-course.netlify.app'; PATH={'en':'/','si':'/si/','ta':'/ta/'}; VID='jiakltnFf1s'; V=datetime.datetime.now().strftime('%m%d%H%M')
+import hashlib,glob; DV=hashlib.md5(b''.join(open(f,'rb').read() for f in sorted(glob.glob('public/data/*.json')))).hexdigest()[:8]   # new data, new address, so phones never keep an old file
 HB='https://www.ugc.ac.lk/downloads/admissions/Handbook_2025_26/student_handbook_english.pdf'; CO='https://www.ugc.ac.lk/downloads/admissions/cutoff_2026/COP_2025_2026-ENGLISH_Final.pdf'
 NOTO={'en':'','si':'&family=Noto+Sans+Sinhala:wght@400;600;800','ta':'&family=Noto+Sans+Tamil:wght@400;600;800'}
-JSKEYS='you e_z e_znum e_zrange e_zdot e_zdec e_d e_s e_rank e_dmax e_imax e_order e_sum e_load retry busy go res_line nofind clear g gd empty show hide easier harder last enough years year cut nqc notoff t_apt t_rule t_isl t_new t_nqc rk rk_in_i rk_out_i rk_q rk_m rk_o rk_src med eng streams share_text main main_h rest more main_more'.split()
+JSKEYS='you e_z e_znum e_zrange e_zdot e_zdec e_d e_s e_rank e_dmax e_imax e_order e_sum e_load retry busy go res_line nofind clear g gd empty show hide easier harder last enough years year cut nqc notoff t_apt t_rule t_isl t_new t_nqc rk rk_in_i rk_out_i rk_q rk_m rk_o rk_src med eng streams share_text main main_h rest more main_more needs shared'.split()
 h=html.escape
 def page(l):
     w=W[l]; e=lambda k: h(w[k]); nb=lambda k: re.sub(r'(Z-score\S*)',r'<span class="nb">\1</span>',h(w[k]))   # keep Z-score on one line
     dn=DIST.get(l,E_DIST); slug=[d.lower().replace(' ','-') for d in E_DIST]
     order=sorted(range(25),key=lambda i:E_DIST[i]); opts=''.join(f'<option value="{slug[i]}">{h(dn[i])}</option>' for i in order)
-    js={k:w[k] for k in JSKEYS}; js['lang']=l; js['dist']={slug[i]:dn[i] for i in range(25)}
+    js={k:w[k] for k in JSKEYS}; js['lang']=l; js['data']=DV; js['dist']={slug[i]:dn[i] for i in range(25)}
     alt=''.join(f'<link rel="alternate" hreflang="{x}" href="{BASE}{PATH[x]}">' for x in PATH)+f'<link rel="alternate" hreflang="x-default" href="{BASE}/">'
     ld=[{'@context':'https://schema.org','@type':'WebApplication','name':w['title'],'url':BASE+PATH[l],'inLanguage':l,'applicationCategory':'EducationalApplication','operatingSystem':'Any','offers':{'@type':'Offer','price':'0','priceCurrency':'LKR'},'publisher':{'@type':'Organization','name':'NerdByte','url':'https://www.youtube.com/@nerdbyteai'}},{'@context':'https://schema.org','@type':'FAQPage','inLanguage':l,'mainEntity':[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}} for q,a in w['faq']]}]
     safe=lambda o: json.dumps(o,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')

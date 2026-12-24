@@ -2,6 +2,7 @@
 (function (root) {
   'use strict';
   var BITS = {B: 1, M: 2, C: 4, A: 8, E: 16, T: 32};
+  var HOME = {B: 1, M: 2, C: 4, A: 8, E: 48, T: 48};   // a course is the stream's own when no other stream may apply (the two Technology streams count as one)
   var Z_MIN = -4, Z_MAX = 4, MAX_DISTRICT_RANK = 60000, MAX_ISLAND_RANK = 200000;
   /* Seats by district in the last full count, A/L 2023 (UGC Statistics 2024, table 02-04): [merit, quota] in the order of DISTRICTS. */
   var DISTRICTS = ['colombo', 'gampaha', 'kalutara', 'matale', 'kandy', 'nuwara-eliya', 'galle', 'matara', 'hambantota', 'jaffna', 'kilinochchi', 'mannar', 'mullaitivu', 'vavuniya', 'trincomalee', 'batticaloa', 'ampara', 'puttalam', 'kurunegala', 'anuradhapura', 'polonnaruwa', 'badulla', 'monaragala', 'kegalle', 'ratnapura'];
@@ -62,11 +63,11 @@
     var g = [[], [], [], []];
     courses.forEach(function (c, i) {
       if (!(c[2] & BITS[v.s])) return;
-      var j = judge(rows[i], v.z); j.i = i; j.name = c[0]; j.uni = c[1]; j.flags = c[3]; j.years = rows[i][0]; g[j.group].push(j);
+      var j = judge(rows[i], v.z); j.i = i; j.own = !(c[2] & ~HOME[v.s]); j.need = (c[4] && c[4][v.s]) || ''; j.name = c[0]; j.uni = c[1]; j.flags = c[3]; j.years = rows[i][0]; g[j.group].push(j);
     });
     var key = function (j) { return j.line ? j.line[0] : -1e9; };
-    /* highest line first; in "possible" the ones you pass come first, then the ones just above you, nearest first */
-    g.forEach(function (a, k) { a.sort(function (p, q) { return (k === 1 && p.step - q.step) || (k === 1 && p.step === 2 ? key(p) - key(q) : key(q) - key(p)) || (p.name + p.uni < q.name + q.uni ? -1 : 1); }); });
+    /* the stream's own courses, then those shared with other streams; highest line first; in "possible" the ones you pass come first, then the ones just above you, nearest first */
+    g.forEach(function (a, k) { a.sort(function (p, q) { return (q.own - p.own) || (k === 1 && p.step - q.step) || (k === 1 && p.step === 2 ? key(p) - key(q) : key(q) - key(p)) || (p.name + p.uni < q.name + q.uni ? -1 : 1); }); });
     return g;
   }
   /* the course each stream asks about first (owner Dec 24 2026): shown on top when it is within reach, then the rest */
@@ -166,7 +167,7 @@
     if (badge) tags.appendChild(el('span', 'badge g' + j.group, W.g[j.group]));
     li.dataset.find = (j.name + ' ' + j.uni).toLowerCase();
     a.appendChild(el('h4', '', j.name)); a.appendChild(el('p', 'uni', j.uni));
-    if (j.flags & 1) tags.appendChild(el('span', 'warn', W.t_apt)); if (j.flags & 4) tags.appendChild(el('span', '', W.t_rule)); if (j.flags & 2) tags.appendChild(el('span', '', W.t_isl));
+    if (j.flags & 1) tags.appendChild(el('span', 'warn', W.t_apt)); if (j.need) tags.appendChild(el('span', 'need', fill(W.needs, {x: j.need}))); else if (j.flags & 4) tags.appendChild(el('span', '', W.t_rule)); if (j.flags & 2) tags.appendChild(el('span', '', W.t_isl));
     if (j.had && j.had < 4) tags.appendChild(el('span', '', W.t_new)); if (j.nqcNow && j.line) tags.appendChild(el('span', 'warn', W.t_nqc));
     if (tags.children.length) a.appendChild(tags);
     if (j.last !== null) { var p = el('p', 'cut'); p.appendChild(el('span', '', W.last + ' (' + YEARS[j.last] + ')')); p.appendChild(el('b', '', (j.years[j.last] / 10000).toFixed(4))); f.appendChild(p); f.appendChild(el('p', 'often', fill(W.enough, {a: j.enough, b: j.had}))); }
@@ -178,10 +179,14 @@
   /* all results */
   var shown = null, FIRST = 12;
   function axis(z) { var ax = el('div', 'axis'), ai = el('div'); ax.setAttribute('aria-hidden', 'true'); ai.appendChild(el('span', '', W.easier)); ai.appendChild(el('b', '', W.you + ' ' + z.toFixed(4))); ai.appendChild(el('span', '', W.harder)); ax.appendChild(ai); return ax; }
+  /* adds rows, with one small heading where the courses shared with other streams begin */
+  function put(ul, list, z, badge) {
+    list.forEach(function (j) { if (!badge && !j.own && ul.querySelector('.own') && !ul.querySelector('.shared')) ul.appendChild(el('li', 'shared', W.shared)); var r = course(j, z, badge); if (j.own) r.classList.add('own'); ul.appendChild(r); });
+  }
   /* a button that adds more rows to a list: used for long groups and for the harder universities of the main course */
   function moreRows(s, ul, list, z, text, badge) {
     var b = el('button', 'btn fold', text); b.type = 'button';
-    s.rest_ = function () { if (!b.parentNode) return; list.forEach(function (j) { ul.appendChild(course(j, z, badge)); }); b.remove(); };
+    s.rest_ = function () { if (!b.parentNode) return; put(ul, list, z, badge); b.remove(); };
     b.addEventListener('click', function () { var n = ul.children.length; s.rest_(); filter(); var x = ul.children[n]; if (x) { x.tabIndex = -1; x.focus({preventScroll: true}); } }); s.appendChild(b);
   }
   function mainCourse(p, v) {
@@ -197,12 +202,12 @@
     if (list.length) {
       var ax = null;
       if (k < 3) ax = axis(z);
-      var add = function () { list.forEach(function (j) { ul.appendChild(course(j, z)); }); };
+      var add = function () { put(ul, list, z); };
       if (folded) {
         ul.hidden = true; if (ax) ax.hidden = true; var b = el('button', 'btn fold', fill(W.show, {n: list.length})); b.type = 'button'; b.setAttribute('aria-expanded', 'false');
         s.open_ = function (on) { if (on && !ul.children.length) add(); ul.hidden = !on; if (ax) ax.hidden = !on; b.setAttribute('aria-expanded', String(on)); b.textContent = on ? W.hide : fill(W.show, {n: list.length}); };
         b.addEventListener('click', function () { s.open_(ul.hidden); filter(); }); s.appendChild(b);
-      } else { var long = list.length > FIRST + 3, now = long ? list.slice(0, FIRST) : list; now.forEach(function (j) { ul.appendChild(course(j, z)); }); }
+      } else { var long = list.length > FIRST + 3, now = long ? list.slice(0, FIRST) : list; put(ul, now, z); }
       if (ax) s.appendChild(ax); s.appendChild(ul);
       if (!folded && list.length > FIRST + 3) moreRows(s, ul, list.slice(FIRST), z, fill(W.more, {n: list.length - FIRST}));
     }
@@ -225,7 +230,7 @@
     var q = $('q').value.trim().toLowerCase().slice(0, 60), hit = 0;
     document.querySelectorAll('#first .group, #lists .group').forEach(function (s) {
       if (q && s.open_ && s.querySelector('.rows').hidden) s.open_(true); if (q && s.rest_) s.rest_();
-      var n = 0; s.querySelectorAll('.row').forEach(function (r) { var ok = !q || r.dataset.find.indexOf(q) >= 0; r.hidden = !ok; if (ok) n++; }); hit += n; s.hidden = !!q && !n;
+      var n = 0; s.querySelectorAll('.row').forEach(function (r) { var ok = !q || r.dataset.find.indexOf(q) >= 0; r.hidden = !ok; if (ok) n++; }); hit += n; s.hidden = !!q && !n; s.querySelectorAll('.shared').forEach(function (x) { x.hidden = !!q; });
     });
     var none = $('none'); if (!none) return; none.textContent = ''; none.hidden = !q || hit > 0;
     if (q && !hit) { none.appendChild(el('span', '', fill(W.nofind, {q: q}) + ' ')); var b = el('button', 'link', W.clear); b.type = 'button'; b.addEventListener('click', function () { $('q').value = ''; filter(); $('q').focus(); }); none.appendChild(b); }
@@ -246,7 +251,7 @@
     e.preventDefault(); tried = true; var c = checkAll(read()), b = form.querySelector('.go'); report(c.errors);
     if (!c.ok) { $('errors').focus(); return; }
     var v = c.value, me = ++turn; flag(v.z); b.disabled = true; b.textContent = W.busy;
-    Promise.all([get('/data/courses.json'), get('/data/' + v.d + '.json')]).then(function (r) {
+    Promise.all([get('/data/courses.json?v=' + W.data), get('/data/' + v.d + '.json?v=' + W.data)]).then(function (r) {
       if (me !== turn) return; if (!sound(r[0], r[1])) throw new Error('data');
       YEARS = r[0].years; var g = find(r[0].courses, r[1], v); shown = v; draw(g, v); $('out').hidden = false; document.body.classList.add('done');
       $('out').scrollIntoView({behavior: calm() ? 'auto' : 'smooth'}); $('out-h').focus({preventScroll: true}); save(v, g);
