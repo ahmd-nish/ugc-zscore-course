@@ -228,7 +228,7 @@
     }).then(function () { b.disabled = false; b.textContent = W.go; });
   });
   $('edit').addEventListener('click', function () { form.scrollIntoView({behavior: calm() ? 'auto' : 'smooth'}); $('z').focus({preventScroll: true}); $('z').select(); });
-  $('print').addEventListener('click', function () { document.querySelectorAll('#lists .group').forEach(function (s) { if (s.id === 'g2' && s.open_) s.open_(true); }); window.print(); });
+  $('print').addEventListener('click', function () { window.print(); }); // very likely and possible; unlikely only if the student opened it
   $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(W.share_text + ' ' + location.origin + (W.lang === 'en' ? '/' : '/' + W.lang + '/'));
   $('play').addEventListener('click', function () { var f = el('iframe'); f.src = 'https://www.youtube-nocookie.com/embed/' + this.dataset.v + '?autoplay=1&rel=0&hl=' + W.lang; f.title = this.querySelector('img').alt; f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.allowFullscreen = true; $('player').replaceChildren(f); });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
