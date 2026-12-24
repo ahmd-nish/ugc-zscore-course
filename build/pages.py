@@ -5,7 +5,7 @@ E_DIST=['Colombo','Gampaha','Kalutara','Matale','Kandy','Nuwara Eliya','Galle','
 BASE='https://ugc-zscore-course.netlify.app'; PATH={'en':'/','si':'/si/','ta':'/ta/'}; VID='jiakltnFf1s'; V=datetime.datetime.now().strftime('%m%d%H%M')
 HB='https://www.ugc.ac.lk/downloads/admissions/Handbook_2025_26/student_handbook_english.pdf'; CO='https://www.ugc.ac.lk/downloads/admissions/cutoff_2026/COP_2025_2026-ENGLISH_Final.pdf'
 NOTO={'en':'','si':'&family=Noto+Sans+Sinhala:wght@400;600;800','ta':'&family=Noto+Sans+Tamil:wght@400;600;800'}
-JSKEYS='you e_z e_znum e_zrange e_zdot e_zdec e_d e_s e_rank e_dmax e_imax e_order e_sum e_load retry busy go res_line nofind clear g gd empty show hide easier harder last enough years year cut nqc notoff t_apt t_rule t_isl t_new t_nqc rk rk_in_i rk_out_i rk_q rk_m rk_o rk_src med eng streams share_text'.split()
+JSKEYS='you e_z e_znum e_zrange e_zdot e_zdec e_d e_s e_rank e_dmax e_imax e_order e_sum e_load retry busy go res_line nofind clear g gd empty show hide easier harder last enough years year cut nqc notoff t_apt t_rule t_isl t_new t_nqc rk rk_in_i rk_out_i rk_q rk_m rk_o rk_src med eng streams share_text main main_h rest more main_more'.split()
 h=html.escape
 def page(l):
     w=W[l]; e=lambda k: h(w[k]); nb=lambda k: re.sub(r'(Z-score\S*)',r'<span class="nb">\1</span>',h(w[k]))   # keep Z-score on one line
@@ -58,10 +58,12 @@ def page(l):
 <noscript><p class="wrap nojs">{e('nojs')}</p></noscript>
 <section id="out" class="out" hidden aria-live="polite"><div class="wrap">
  <div class="outhead"><h2 id="out-h" tabindex="-1">{e('res')}</h2><p id="out-l"></p><button type="button" id="edit" class="link">{e('change')}</button></div>
- <div id="tiles" class="tiles"></div>
- <div id="rank" class="rank" hidden></div>
- <div class="legend"><h3>{e('legend')}</h3><div class="strip demo" aria-hidden="true"><i class="band"></i><i class="dot o"></i><i class="dot o"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="you"></i></div><ul><li class="k-you">{e('lg_you')}</li><li class="k-dot">{e('lg_dot')}</li><li class="k-band">{e('lg_band')}</li><li class="k-left">{e('lg_left')}</li></ul></div>
  <div class="tools"><label for="q">{e('find')}</label><input id="q" type="search" maxlength="60"></div>
+ <details class="legend"><summary>{e('legend')}</summary><div class="lgin"><div class="strip demo" aria-hidden="true"><i class="band"></i><i class="dot o"></i><i class="dot o"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="you"></i></div><ul><li class="k-you">{e('lg_you')}</li><li class="k-dot">{e('lg_dot')}</li><li class="k-band">{e('lg_band')}</li><li class="k-left">{e('lg_left')}</li></ul></div></details>
+ <div id="first"></div>
+ <div id="rank" class="rank" hidden></div>
+ <h2 id="rest" class="rest" hidden>{e('rest')}</h2>
+ <div id="tiles" class="tiles"></div>
  <div id="lists"></div>
  <div class="next"><h2>{e('next')}</h2><ol>{nx}</ol><p class="btns"><a class="btn" href="{HB}" target="_blank" rel="noopener">{e('handbook')}</a><a class="btn" href="{CO}" target="_blank" rel="noopener">{e('cutoffs')}</a><button type="button" class="btn" id="print">{e('save')}</button><a class="btn wa" id="wa" href="https://wa.me/" target="_blank" rel="noopener">{e('share')}</a></p></div>
 </div></section>

@@ -40,3 +40,11 @@ test('ranks against the UGC count: the same story as the video', () => {
   const sum = (a) => a.reduce((x, y) => x + y); assert.equal(sum(F.SEATS.B.merit) , 823); assert.equal(sum(F.SEATS.M.merit), 949); assert.equal(F.SEATS.B.quota[4], 76); assert.equal(F.SEATS.B.merit[4], 69);
 });
 test('saved rank is only a range', () => { assert.equal(F.range(138), '101 to 200'); assert.equal(F.range(1), '1 to 10'); assert.equal(F.range(200000), '100001 to 200000'); assert.equal(F.range(null), ''); });
+test('the main course of the stream comes first when it is within reach (owner example: 1.8228, Matale, Biology)', () => {
+  const p = F.split(F.find(C.courses, D.matale, {z: 1.8228, s: 'B'}), 'B'), uni = [...p.near].map((j) => j.uni);
+  assert.ok([...p.near].every((j) => j.name === 'Medicine' && j.group < 2)); for (const u of ['Rajarata University', 'Sabaragamuwa University', 'Wayamba University', 'University of Jaffna']) assert.ok(uni.includes(u), u); assert.ok(![...p.rest].flat().some((j) => j.name === 'Medicine'));
+  assert.deepEqual(uni.slice(0, 3), ['Sabaragamuwa University', 'Wayamba University', 'University of Jaffna']); assert.equal(uni.at(-1), 'Rajarata University'); // passed now first, hardest last
+  const low = F.split(F.find(C.courses, D.matale, {z: 1.3, s: 'B'}), 'B'); assert.equal(low.near.length, 0); assert.ok([...low.rest[2]].some((j) => j.name === 'Medicine'));
+  for (const d of F.DISTRICTS) for (const s of 'BMCAET') for (const q of [0.4, 1.1, 1.8, 2.6]) { const g = F.find(C.courses, D[d], {z: q, s}), x = F.split(g, s); assert.equal(x.near.length + x.far.length + x.rest.flat().length, g.flat().length); }
+  for (const s of 'BMCAET') assert.ok(F.MAIN[s].every((n) => C.courses.some((c) => c[0] === n && c[2] & F.BITS[s])), s);
+});
