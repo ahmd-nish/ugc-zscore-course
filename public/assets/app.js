@@ -4,11 +4,11 @@
   var BITS = {B: 1, M: 2, C: 4, A: 8, E: 16, T: 32};
   var HOME = {B: 1, M: 2, C: 4, A: 8, E: 48, T: 48};   // a course is the stream's own when no other stream may apply (the two Technology streams count as one)
   var Z_MIN = -4, Z_MAX = 4, MAX_DISTRICT_RANK = 60000, MAX_ISLAND_RANK = 200000;
-  /* Seats by district in the last full count, A/L 2023 (UGC Statistics 2024, table 02-04): [merit, quota] in the order of DISTRICTS. */
+  /* District seats of Medicine and Engineering in the last full count, A/L 2023 (UGC Statistics 2024, table 02-04): [merit, quota] in the order of DISTRICTS. */
   var DISTRICTS = ['colombo', 'gampaha', 'kalutara', 'matale', 'kandy', 'nuwara-eliya', 'galle', 'matara', 'hambantota', 'jaffna', 'kilinochchi', 'mannar', 'mullaitivu', 'vavuniya', 'trincomalee', 'batticaloa', 'ampara', 'puttalam', 'kurunegala', 'anuradhapura', 'polonnaruwa', 'badulla', 'monaragala', 'kegalle', 'ratnapura'];
   var SEATS = {
-    B: {merit: [199, 56, 41, 9, 69, 10, 77, 39, 17, 67, 5, 2, 2, 5, 11, 23, 23, 18, 52, 17, 4, 11, 4, 32, 30], quota: [126, 124, 66, 27, 76, 49, 59, 45, 43, 39, 9, 7, 6, 12, 29, 36, 47, 53, 89, 59, 28, 56, 32, 46, 74], island: 823},
-    M: {merit: [271, 71, 45, 6, 52, 9, 97, 75, 26, 65, 5, 1, 1, 5, 5, 18, 10, 14, 66, 10, 10, 24, 16, 20, 27], quota: [146, 143, 75, 31, 88, 56, 68, 52, 50, 46, 11, 10, 9, 15, 32, 42, 54, 61, 102, 69, 32, 65, 36, 53, 85], island: 949}
+    B: {merit: [199, 56, 41, 9, 69, 10, 77, 39, 17, 67, 5, 2, 2, 5, 11, 23, 23, 18, 52, 17, 4, 11, 4, 32, 30], quota: [126, 124, 66, 27, 76, 49, 59, 45, 43, 39, 9, 7, 6, 12, 29, 36, 47, 53, 89, 59, 28, 56, 32, 46, 74]},
+    M: {merit: [271, 71, 45, 6, 52, 9, 97, 75, 26, 65, 5, 1, 1, 5, 5, 18, 10, 14, 66, 10, 10, 24, 16, 20, 27], quota: [146, 143, 75, 31, 88, 56, 68, 52, 50, 46, 11, 10, 9, 15, 32, 42, 54, 61, 102, 69, 32, 65, 36, 53, 85]}
   };
 
   /* ---------- checks on what the student types: {ok, value} or {ok: false, error, hint} ---------- */
@@ -117,11 +117,29 @@
     r.step = !line || q < line[0] ? 2 : r.nqcNow ? 1 : 0;
     return r;
   }
+  /* ---------- island merit: 40% of the seats (Arts: all) go to the best Z-scores of the island, whatever the district ----------
+     c[6] = [seats, merit seats, {stream: [inside, usual end, outside]}], island ranks of A/L 2026, made by src/merit.py */
+  function rankAt(curve, z) { // the usual island rank of a Z-score in this stream; null outside the known range
+    for (var k = 1; k < curve.length; k++) { var a = curve[k - 1], b = curve[k], q = z * 100; if (k === 1 && q >= a[0]) return 1; if (q >= b[0]) return Math.round(Math.exp(Math.log(b[1]) + (Math.log(a[1]) - Math.log(b[1])) * (q - b[0]) / (a[0] - b[0]))); }
+    return null;
+  }
+  function odd(curve, v) { // rank and Z-score that cannot belong to the same student: the usual rank, else 0. Wide on purpose, only a clear slip counts
+    if (!v.ir || !curve) return 0; var n = rankAt(curve, v.z); return n && (v.ir > n * 1.8 + 60 || v.ir < n / 1.8 - 60) ? n : 0;
+  }
+  function mainEnd(all, s) { // where the merit seats of the stream's main course usually end, at its easiest university
+    var e = 0; all.forEach(function (a) { a.forEach(function (j) { if (j.name === MAIN[s][0] && j.merit) e = Math.max(e, j.merit.end); }); }); return e;
+  }
+  function near(n) { var s = n < 100 ? 10 : n < 1000 ? 50 : n < 10000 ? 100 : 500; return Math.max(10, Math.round(n / s) * s); }
+  function merit(c, v) { // 0 very likely, 1 possible, 2 behind the merit seats, null not known
+    var r = c[6] && c[6][2][v.s]; return r ? {seats: c[6][0], m: c[6][1], end: r[1], k: v.ir ? v.ir <= r[0] ? 0 : v.ir <= r[2] ? 1 : 2 : null} : null;
+  }
   function find(courses, rows, v) {
     var g = [[], [], [], [], []];   // very likely, possible, unlikely, no recent cut-off, not open with these subjects or grades
     courses.forEach(function (c, i) {
       if (!(c[2] & BITS[v.s])) return;
       var j = judge(rows[i], v.z); j.i = i; j.own = !(c[2] & ~HOME[v.s]); j.name = c[0]; j.uni = c[1]; j.flags = c[3]; j.lang = c[5]; j.years = rows[i][0];
+      j.merit = merit(c, v); if (j.merit && (v.odd || j.merit.k === null)) j.merit.k = null; else if (j.merit && j.merit.k === 1 && j.group === 2) j.merit.k = 2;   // the merit line is never below the district line, so "possible" would contradict "unlikely"
+      if (j.merit && j.merit.k === 0) j.group = 0; else if (j.merit && j.merit.k === 1 && j.group === 3) j.group = 1;   // a merit seat does not depend on the district line
       var t = v.a ? open(c[4], v) : {no: [], ask: []}; j.no = t.no; j.ask = t.ask; g[t.no.length ? 4 : j.group].push(j);
     });
     var key = function (j) { return j.line ? j.line[0] : -1e9; };
@@ -143,15 +161,13 @@
     for (var k = 0; k < e.length; k++) { if (n <= e[k]) return a + ' to ' + e[k]; a = e[k] + 1; }
     return '';
   }
-  function rankCheck(v) {
-    var s = SEATS[v.s]; if (!s || (!v.dr && !v.ir)) return [];
-    var k = DISTRICTS.indexOf(v.d), m = s.merit[k], q = s.quota[k], o = [];
-    if (v.ir) o.push({key: v.ir <= s.island ? 'rk_in_i' : 'rk_out_i', r: v.ir, n: s.island});
-    if (v.dr) o.push({key: v.dr <= q ? 'rk_q' : v.dr <= m + q ? 'rk_m' : 'rk_o', r: v.dr, m: m, q: q, t: m + q});
-    return o;
+  function rankCheck(v) { // the district seats of the main course
+    var s = SEATS[v.s]; if (!s || !v.dr) return [];
+    var k = DISTRICTS.indexOf(v.d), m = s.merit[k], q = s.quota[k];
+    return [{key: v.dr <= q ? 'rk_q' : v.dr <= m + q ? 'rk_m' : 'rk_o', r: v.dr, m: m, q: q, t: m + q}];
   }
   function tests(g) { return g[0].concat(g[1]).filter(function (j) { return j.flags & 1; }); }   // aptitude or practical test courses within reach
-  var api = {ALL: ALL, COMMON: COMMON, START: START, checkSubjects: checkSubjects, artsRule: artsRule, open: open, tests: tests, checkZ: checkZ, checkRank: checkRank, checkAll: checkAll, judge: judge, find: find, split: split, MAIN: MAIN, range: range, rankCheck: rankCheck, DISTRICTS: DISTRICTS, SEATS: SEATS, BITS: BITS, MAX_DISTRICT_RANK: MAX_DISTRICT_RANK, MAX_ISLAND_RANK: MAX_ISLAND_RANK};
+  var api = {ALL: ALL, COMMON: COMMON, START: START, checkSubjects: checkSubjects, artsRule: artsRule, open: open, tests: tests, checkZ: checkZ, checkRank: checkRank, checkAll: checkAll, judge: judge, find: find, split: split, MAIN: MAIN, range: range, rankCheck: rankCheck, merit: merit, rankAt: rankAt, odd: odd, near: near, mainEnd: mainEnd, DISTRICTS: DISTRICTS, SEATS: SEATS, BITS: BITS, MAX_DISTRICT_RANK: MAX_DISTRICT_RANK, MAX_ISLAND_RANK: MAX_ISLAND_RANK};
   if (typeof document === 'undefined') { root.ZF = api; return; }
 
   /* ---------- page ---------- */
@@ -208,7 +224,7 @@
     };
     cache[u] = go().catch(go).catch(function (e) { delete cache[u]; throw e; }); return cache[u];
   }
-  function sound(c, r) { return c && Array.isArray(c.courses) && Array.isArray(r) && r.length === c.courses.length && c.years.length === 10 && r.every(function (x) { return Array.isArray(x[0]) && x[0].length === 10; }); }
+  function sound(c, r) { return c && Array.isArray(c.courses) && Array.isArray(r) && r.length === c.courses.length && c.years.length === 10 && !!c.curve && r.every(function (x) { return Array.isArray(x[0]) && x[0].length === 10; }); }
 
   /* one course */
   var YEARS = [], LOCAL = {c: {}, u: {}};   // official Sinhala or Tamil names, with the English name kept under them
@@ -240,12 +256,13 @@
     li.dataset.i = j.i; li.dataset.en = j.name; li.dataset.find = (j.name + ' ' + j.uni + ' ' + nameOf(j) + ' ' + uniOf(j)).toLowerCase();
     a.appendChild(el('h4', '', nameOf(j))); if (nameOf(j) !== j.name) { var en = el('p', 'en', j.name); en.lang = 'en'; a.appendChild(en); } a.appendChild(el('p', 'uni', uniOf(j)));
     if (j.no.length) j.no.forEach(function (r) { tags.appendChild(el('span', 'shut_', says(r))); }); else j.ask.forEach(function (r) { tags.appendChild(el('span', 'need', says(r))); });
+    if (j.merit && j.merit.k !== null && j.merit.k < 2 && !j.no.length) { tags.appendChild(el('span', 'mer m' + j.merit.k, W.mer_k[j.merit.k])); li.dataset.m = '1'; }
     if (j.flags & 1) tags.appendChild(el('span', 'test', j.flags & 4 ? W.t_prac : W.t_apt)); if (j.lang) tags.appendChild(el('span', '', j.lang === 's' ? W.med_s : W.med_t)); if (j.flags & 2) tags.appendChild(el('span', '', W.t_isl));
     if (j.had && j.had < 4) tags.appendChild(el('span', '', W.t_new)); if (j.nqcNow && j.line) tags.appendChild(el('span', '', W.t_nqc));
     if (tags.children.length) a.appendChild(tags);
     if (j.last !== null) { var p = el('p', 'cut'); p.appendChild(el('span', '', W.last + ' (' + YEARS[j.last] + ')')); p.appendChild(el('b', '', (j.years[j.last] / 10000).toFixed(4))); f.appendChild(p); f.appendChild(el('p', 'often', fill(W.enough, {a: j.enough, b: j.had}))); }
     var d = el('button', 'link more', W.years); d.type = 'button'; d.setAttribute('aria-expanded', 'false'); d.setAttribute('aria-label', W.years + ': ' + nameOf(j) + ', ' + uniOf(j));
-    d.addEventListener('click', function () { var u = li.querySelector('.yrs'); if (!u) { u = history(j, z); li.appendChild(u); u.hidden = true; } u.hidden = !u.hidden; d.setAttribute('aria-expanded', String(!u.hidden)); }); f.appendChild(d);
+    d.addEventListener('click', function () { var u = li.querySelector('.yrs'); if (!u) { u = history(j, z); li.appendChild(u); u.hidden = true; if (j.merit) { var e = el('p', 'end', fill(j.merit.m === j.merit.seats ? W.mer_all_ : W.mer_end, {m: num(j.merit.m), n: num(j.merit.seats), r: num(near(j.merit.end))})); li.appendChild(e); } } u.hidden = !u.hidden; if (u.nextSibling) u.nextSibling.hidden = u.hidden; d.setAttribute('aria-expanded', String(!u.hidden)); }); f.appendChild(d);
     li.appendChild(a); li.appendChild(strip(j, z)); li.appendChild(f); return li;
   }
 
@@ -268,6 +285,7 @@
     if (!p.near.length) return;
     var s = el('section', 'group main'), h = el('div', 'ghead'), ul = el('ul', 'rows'), a = p.near.filter(function (j) { return j.group === 0; }).length, b = p.near.length - a;
     h.appendChild(el('h3', '', fill(W.main_h, {c: name}))); h.appendChild(el('p', '', [a ? W.g[0] + ': ' + a : '', b ? W.g[1] + ': ' + b : ''].filter(Boolean).join(', ')));
+    if (p.end && !v.odd) { var e = el('p', 'end', fill(W.mer_c, {c: name, n: num(near(p.end))}) + ' '); if (v.ir) e.appendChild(el('b', '', fill(W.mer_you, {r: num(v.ir)}))); else { var x = el('button', 'link', W.mer_add); x.type = 'button'; x.addEventListener('click', toRank); e.appendChild(x); } h.appendChild(e); }
     s.appendChild(h); s.appendChild(axis(v.z)); p.near.forEach(function (j) { ul.appendChild(course(j, v.z, true)); }); s.appendChild(ul);
     if (p.far.length) moreRows(s, ul, p.far, v.z, fill(W.main_more, {n: p.far.length}), true); box.appendChild(s);
   }
@@ -288,20 +306,41 @@
     }
     return s;
   }
-  function goTo(s) { if (s.open_) s.open_(true); filter(); s.scrollIntoView({behavior: calm() ? 'auto' : 'smooth'}); s.querySelector('h3').focus({preventScroll: true}); }
+  function goTo(s) { all_(); if (s.open_) s.open_(true); filter(); s.scrollIntoView({behavior: calm() ? 'auto' : 'smooth'}); s.querySelector('h3').focus({preventScroll: true}); }
   /* the courses with an aptitude or practical test that are within reach: easy to miss, because the student must apply for the test separately */
   function aptitude(list) {
     var box = $('apt'); box.textContent = ''; box.hidden = !list.length; if (!list.length) return;
     box.appendChild(el('h3', '', fill(W.apt, {n: list.length}))); box.appendChild(el('p', '', W.apt_p)); var ul = el('ul');
     list.forEach(function (j, k) {
       var li = el('li'), b = el('button'), t = el('span', 'nm'); li.hidden = k >= 4 && list.length > 5; b.type = 'button'; b.dataset.en = j.name; t.appendChild(el('b', '', nameOf(j))); t.appendChild(el('span', '', uniOf(j))); b.appendChild(t); b.appendChild(el('span', 'badge g' + j.group, W.g[j.group]));
-      b.addEventListener('click', function () { $('q').value = ''; document.querySelectorAll('#first .group, #lists .group').forEach(function (s) { if (s.rest_ && !document.querySelector('[data-i="' + j.i + '"]')) s.rest_(); }); filter(); var r = document.querySelector('[data-i="' + j.i + '"]'); if (r) { r.scrollIntoView({behavior: 'instant', block: 'center'}); r.tabIndex = -1; r.focus({preventScroll: true}); } });
+      b.addEventListener('click', function () { $('q').value = ''; all_(); document.querySelectorAll('#first .group, #lists .group').forEach(function (s) { if (s.rest_ && !document.querySelector('[data-i="' + j.i + '"]')) s.rest_(); }); filter(); var r = document.querySelector('[data-i="' + j.i + '"]'); if (r) { r.scrollIntoView({behavior: 'instant', block: 'center'}); r.tabIndex = -1; r.focus({preventScroll: true}); } });
       li.appendChild(b); ul.appendChild(li);
     }); box.appendChild(ul);
     if (list.length > 5) { var more = el('button', 'btn fold', fill(W.more, {n: list.length - 4})); more.type = 'button'; more.addEventListener('click', function () { [].forEach.call(ul.children, function (x) { x.hidden = false; }); more.remove(); ul.children[4].firstChild.focus({preventScroll: true}); }); box.appendChild(more); }
   }
+  /* island merit and district rank, above the results */
+  var only = false;
+  function toRank() { $('ir').scrollIntoView({behavior: calm() ? 'auto' : 'smooth', block: 'center'}); $('ir').focus({preventScroll: true}); }
+  function all_() { // leave the "merit courses only" view and fold the long groups again
+    if (!only) return; only = false; $('mer').textContent = $('mer').dataset.t; ['g2', 'g3'].forEach(function (id) { var s = $(id); if (s && s.open_) s.open_(false); });
+  }
+  function ranks(all, v, p) {
+    var r = $('rank'), rc = rankCheck(v), name = W.main['BMCAET'.indexOf(v.s)], say = function (k, o, c) { r.appendChild(el('p', c || '', fill(W[k], o))); }, btn = function (text, fn) { var b = el('button', 'btn', text); b.type = 'button'; b.addEventListener('click', function () { fn(b); }); r.appendChild(b); return b; };
+    $(v.odd ? 'first' : 'rest').before(r); r.textContent = ''; r.hidden = false; only = false; r.classList.toggle('ask', !v.ir); r.appendChild(el('h3', '', W.rk));
+    if (!v.ir) { say('mer_ask', {}); btn(W.mer_add, toRank); }
+    else if (v.odd) { say('mer_odd', {z: v.z.toFixed(4), r: num(v.ir), n: num(near(v.odd))}, 'out_'); btn(W.mer_fix, toRank); }
+    else {
+      var on = all[0].concat(all[1], all[2], all[3]).filter(function (j) { return j.merit && j.merit.k < 2; }), a = on.filter(function (j) { return j.merit.k === 0; }).length;
+      say(on.length ? 'mer_sum' : 'mer_0', {r: num(v.ir), a: a, b: on.length - a}, on.length ? 'in_' : 'out_');
+      if (!p.near.length && p.end) say('mer_c', {c: name, n: num(near(p.end))});
+      say(v.s === 'A' ? 'mer_pa' : 'mer_p', {});
+      if (on.length) { var b = btn(fill(W.mer_show, {n: on.length}), function () { $('q').value = ''; if (only) all_(); else { only = true; b.textContent = W.mer_back; } filter(); }); b.id = 'mer'; b.dataset.t = b.textContent; }
+    }
+    rc.forEach(function (o) { say(o.key, {r: num(o.r), m: o.m, q: o.q, t: o.t, d: W.dist[v.d], c: v.s === 'B' ? W.med : W.eng}, o.key === 'rk_o' ? 'out_' : 'in_'); });
+    if (v.ir && !v.odd) say('mer_src', {}, 'small'); if (rc.length) say('rk_src', {}, 'small');
+  }
   function draw(all, v) {
-    var p = split(all, v.s), g = p.rest; mainCourse(p, v);
+    var p = split(all, v.s), g = p.rest; p.end = mainEnd(all, v.s); mainCourse(p, v);
     var tiles = $('tiles'), lists = $('lists'); tiles.textContent = ''; lists.textContent = ''; $('q').value = '';
     $('out-l').textContent = fill(W.res_line, {z: v.z.toFixed(4), d: W.dist[v.d], s: W.streams['BMCAET'.indexOf(v.s)]});
     [0, 1, 2].forEach(function (k) {
@@ -311,20 +350,19 @@
     aptitude(tests(all));
     var c = $('shut'), cn = g[4].length; c.textContent = ''; c.hidden = !cn; if (cn) { var cb = el('button', 'link', fill(W.closed, {n: cn})); cb.type = 'button'; cb.addEventListener('click', function () { goTo($('g4')); }); c.appendChild(cb); }
     [0, 1, 2, 3, 4].forEach(function (k) { if (k < 3 || g[k].length) lists.appendChild(group(k, g[k], v.z)); });
-    var r = $('rank'), rc = rankCheck(v); r.textContent = ''; r.hidden = !rc.length;
-    if (rc.length) { r.appendChild(el('h3', '', W.rk)); rc.forEach(function (o) { r.appendChild(el('p', o.key === 'rk_o' || o.key === 'rk_out_i' ? 'out_' : 'in_', fill(W[o.key], {r: num(o.r), n: num(o.n || 0), m: o.m, q: o.q, t: o.t, d: W.dist[v.d], c: v.s === 'B' ? W.med : W.eng}))); }); r.appendChild(el('p', 'small', W.rk_src)); }
+    ranks(all, v, p);
     var none = el('p', 'none'); none.id = 'none'; none.hidden = true; lists.appendChild(none);
   }
   function filter() {
     var q = $('q').value.trim().toLowerCase().slice(0, 60), hit = 0;
     document.querySelectorAll('#first .group, #lists .group').forEach(function (s) {
-      if (q && s.open_ && s.querySelector('.rows').hidden) s.open_(true); if (q && s.rest_) s.rest_();
-      var n = 0; s.querySelectorAll('.row').forEach(function (r) { var ok = !q || r.dataset.find.indexOf(q) >= 0; r.hidden = !ok; if (ok) n++; }); hit += n; s.hidden = !!q && !n; s.querySelectorAll('.shared').forEach(function (x) { x.hidden = !!q; });
+      var cut = q || only; if (cut && s.open_ && (q || s.id !== 'g4') && s.querySelector('.rows').hidden) s.open_(true); if (cut && s.rest_) s.rest_();
+      var n = 0; s.querySelectorAll('.row').forEach(function (r) { var ok = (!q || r.dataset.find.indexOf(q) >= 0) && (!only || r.dataset.m === '1'); r.hidden = !ok; if (ok) n++; }); hit += n; s.hidden = !!cut && !n; s.querySelectorAll('.shared').forEach(function (x) { x.hidden = !!cut; });
     });
     var none = $('none'); if (!none) return; none.textContent = ''; none.hidden = !q || hit > 0;
     if (q && !hit) { none.appendChild(el('span', '', fill(W.nofind, {q: q}) + ' ')); var b = el('button', 'link', W.clear); b.type = 'button'; b.addEventListener('click', function () { $('q').value = ''; filter(); $('q').focus(); }); none.appendChild(b); }
   }
-  $('q').addEventListener('input', filter);
+  $('q').addEventListener('input', function () { all_(); filter(); });
   function calm() { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
 
   /* save the search (Netlify Forms). It must never disturb the student: errors are ignored, the same search is sent once, at most 30 per visit. */
@@ -342,7 +380,7 @@
     var v = c.value, me = ++turn; b.disabled = true; b.textContent = W.busy;
     Promise.all([get('/data/courses.json?v=' + W.data), get('/data/' + v.d + '.json?v=' + W.data), W.lang === 'en' ? LOCAL : get('/data/names-' + W.lang + '.json?v=' + W.data).catch(function () { return LOCAL; })]).then(function (r) {
       if (me !== turn) return; if (!sound(r[0], r[1])) throw new Error('data');
-      LOCAL = r[2] && r[2].c && r[2].u ? r[2] : LOCAL; YEARS = r[0].years; var g = find(r[0].courses, r[1], v); shown = v; draw(g, v); $('out').hidden = false; document.body.classList.add('done');
+      LOCAL = r[2] && r[2].c && r[2].u ? r[2] : LOCAL; YEARS = r[0].years; v.odd = odd(r[0].curve[v.s], v); var g = find(r[0].courses, r[1], v); shown = v; draw(g, v); $('out').hidden = false; document.body.classList.add('done');
       $('out').scrollIntoView({behavior: calm() ? 'auto' : 'smooth'}); $('out-h').focus({preventScroll: true}); save(v, g);
     }).catch(function () {
       var box = $('errors'); box.textContent = ''; box.appendChild(el('strong', '', W.e_load)); var a = el('button', 'link', W.retry); a.type = 'button'; a.addEventListener('click', function () { box.hidden = true; form.requestSubmit(); }); box.appendChild(a); box.hidden = false; box.focus();

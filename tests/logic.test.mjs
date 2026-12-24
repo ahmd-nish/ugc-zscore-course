@@ -36,8 +36,8 @@ test('only courses open to the stream, and every stream has courses', () => { fo
 test('top and bottom students', () => { const hi = F.find(C.courses, D.kandy, {z: 3.2, s: 'B'}); assert.equal(hi[2].length, 0); assert.ok(hi[0].some((j) => j.name === 'Medicine')); const lo = F.find(C.courses, D.kandy, {z: -2, s: 'B'}); assert.equal(lo[0].length + lo[1].length, 0); });
 test('no one selected last year is never "very likely"', () => { const r = F.judge([[0, 0, 0, 0, 0, 0, 0, 12000, 12100, null], [12000, 11000, 13000]], 3); assert.equal(r.group, 1); assert.equal(F.judge([[null, null, null, null, null, null, null, null, null, null], 0], 3).group, 3); assert.equal(F.judge([[0, 0, 0, 0, 0, 0, 0, 0, 0, 12000], [12000, 11000, 13000]], 1.3).group, 0); });
 test('ranks against the UGC count: the same story as the video', () => {
-  const k = (dr, ir, s = 'B', d = 'kandy') => [...F.rankCheck({dr, ir, s, d})].map((o) => o.key); assert.deepEqual(k(76, null), ['rk_q']); assert.deepEqual(k(138, null), ['rk_m']); assert.deepEqual(k(146, null), ['rk_o']); assert.deepEqual(k(null, 823), ['rk_in_i']); assert.deepEqual(k(null, 824), ['rk_out_i']); assert.deepEqual(k(10, 10, 'C'), []); assert.deepEqual(k(null, null), []);
-  const sum = (a) => a.reduce((x, y) => x + y); assert.equal(sum(F.SEATS.B.merit) , 823); assert.equal(sum(F.SEATS.M.merit), 949); assert.equal(F.SEATS.B.quota[4], 76); assert.equal(F.SEATS.B.merit[4], 69);
+  const k = (dr, ir, s = 'B', d = 'kandy') => [...F.rankCheck({dr, ir, s, d})].map((o) => o.key); assert.deepEqual(k(76, null), ['rk_q']); assert.deepEqual(k(138, null), ['rk_m']); assert.deepEqual(k(146, null), ['rk_o']); assert.deepEqual(k(null, 823), []); assert.deepEqual(k(10, 10, 'C'), []); assert.deepEqual(k(null, null), []);
+  const sum = (a) => a.reduce((x, y) => x + y); assert.equal(sum(F.SEATS.B.merit) , 823); assert.equal(sum(F.SEATS.M.merit), 949); assert.equal(F.SEATS.B.quota[4], 76); assert.equal(F.SEATS.B.island, undefined); assert.equal(F.SEATS.B.merit[4], 69);
 });
 test('saved rank is only a range', () => { assert.equal(F.range(138), '101 to 200'); assert.equal(F.range(1), '1 to 10'); assert.equal(F.range(200000), '100001 to 200000'); assert.equal(F.range(null), ''); });
 test('the main course of the stream comes first when it is within reach (owner example: 1.8228, Matale, Biology)', () => {
@@ -108,3 +108,29 @@ test('aptitude and practical test courses are the 24 of the handbook, page 151',
   const g = F.find(C.courses, D.kandy, {z: 1.8, s: 'M', a: ['CM', 'PHY', 'CHE'], o: {}}); assert.ok(F.tests(g).length > 3 && F.tests(g).every((j) => j.group < 2 && !j.no.length)); assert.ok(F.tests(g).some((j) => j.name === 'Architecture'));
 });
 test('every rule uses known subjects and known grades', () => { const seen = (r) => r.forEach((q) => { if (q[0] === 'a') { assert.ok('BCS'.includes(q[2]) && q[1] > 0); q[3].split(' ').forEach((x) => assert.ok(F.ALL.includes(x), x)); } else if (q[0] === 'l') q[1].split(' ').forEach((x) => assert.ok(F.ALL.includes(x), x)); else if (q[0] === 'o') assert.ok('EMSL'.includes(q[1]) && 'BCS'.includes(q[2])); else if (q[0] === 'x') q[1].forEach(seen); else assert.ok('trp'.includes(q[0])); }); C.courses.forEach((c) => c[4] && seen(c[4])); assert.equal(F.ALL.length, 54); });
+/* island merit */
+const I = (n, u) => C.courses.findIndex((c) => c[0] === n && (!u || c[1].includes(u))), who = (o) => { const v = {d: 'kandy', s: 'B', z: 1.3, dr: null, ir: null, ...o}; v.odd = F.odd(C.curve[v.s], v); return v; };
+const get = (g, i) => { for (const [k, a] of [...g].entries()) for (const j of a) if (j.i === i) return {k, m: j.merit}; };
+test('merit seats: 40% of the places of the handbook, 100% in the island merit courses, and the ranks are in order', () => {
+  let places = 0; for (const c of C.courses) { const [n, m, r] = c[6]; places += n; assert.equal(m, c[3] & 2 ? n : Math.round(n * 0.4), c[0] + c[1]); const s = [...'BMCAET'].filter((x) => c[2] & F.BITS[x]); assert.deepEqual(Object.keys(r).sort(), s.sort(), c[0]); for (const x of s) assert.ok(r[x][0] >= 1 && r[x][0] <= r[x][1] && r[x][1] <= r[x][2], c[0] + x + r[x]); }
+  assert.ok(Math.abs(places - (42937 - 900)) <= 2, String(places)); assert.equal(C.courses.filter((c) => c[0] === 'Medicine').reduce((a, c) => a + c[6][0], 0), 2095); assert.equal(C.courses[I('Engineering', 'Moratuwa')][6][0], 743);
+});
+test('the rank curve gives the published totals back: students of the Western Province in the island top 1,000, A/L 2026', () => {
+  const wp = {B: [24, 76, 181, 329, 272], M: [35, 91, 201, 358, 344], C: [92, 158, 341, 485, 480], A: [16, 33, 81, 237, 238]};   // province students in the bands 2.5+, 2.25, 2.0, 1.75 and inside the island top 1,000
+  for (const s in wp) { let z = 2.7; while (F.rankAt(C.curve[s], z) < 1000) z -= 0.001; const n = [2.5, 2.25, 2, 1.75]; let c = 0; n.forEach((e, k) => { c += z <= e ? wp[s][k] : z < e + 0.25 ? wp[s][k] * (e + 0.25 - z) / 0.25 : 0; }); assert.ok(Math.abs(c / wp[s][4] - 1) < (s === 'A' ? 0.17 : 0.06), /* this check spreads a band evenly; in Arts the numbers fall steeply inside it */ `${s} z ${z.toFixed(3)} gives ${c.toFixed(0)}, published ${wp[s][4]}`); }
+  for (const s of 'BMCAET') { let p = 0; for (let z = 3.6; z > -0.5; z -= 0.01) { const n = F.rankAt(C.curve[s], z); assert.ok(n >= p, s + z); p = n; } assert.equal(F.rankAt(C.curve[s], 3.9), 1); assert.equal(F.rankAt(C.curve[s], -3), null); }
+});
+test('a rank inside the merit seats of Medicine is always very likely there, in every district', () => {
+  for (const d of F.DISTRICTS) for (const ir of [1, 400, 838]) { const v = who({d, z: ir < 100 ? 2.9 : ir < 500 ? 2.22 : 2.05, ir}); assert.equal(v.odd, 0); const x = get(F.find(C.courses, D[d], v), I('Medicine', 'Rajarata')); assert.equal(x.k, 0, d + ir); assert.equal(x.m.k, 0); }
+  const v = who({z: 1.8228, d: 'matale', ir: 1850}), x = get(F.find(C.courses, D.matale, v), I('Medicine', 'Wayamba')); assert.equal(x.m.k, 2); assert.equal(x.k, 1); assert.equal(F.near(F.mainEnd(F.find(C.courses, D.matale, v), 'B')), 900);
+});
+test('merit helps where the district has no recent cut-off, and never lowers or contradicts a result', () => {
+  let up = 0; for (const d of F.DISTRICTS) for (const s of 'BMCAET') for (const z of [0.7, 1.1, 1.5, 1.9, 2.3]) { const ir = F.rankAt(C.curve[s], z), a = F.find(C.courses, D[d], who({d, s, z, ir})), b = F.find(C.courses, D[d], who({d, s, z})), old = {}; b.forEach((l, k) => l.forEach((j) => { old[j.i] = k; assert.equal(j.merit.k, null); }));
+    a.forEach((l, k) => l.forEach((j) => { if (old[j.i] === 3) { if (k < 3) up++; } else assert.ok(k <= old[j.i], j.name); if (k === 2) assert.equal(j.merit.k, 2); if (j.merit.k === 0) assert.equal(k, 0); if (j.merit.k === 1) assert.ok(k < 2); })); }
+  assert.ok(up > 1000, String(up)); const p = {z: 1.9, d: 'mullaitivu', a: ['BIO', 'CHE', 'AGR'], ir: 1500}; assert.equal(get(F.find(C.courses, D.mullaitivu, who(p)), I('Medicine', 'Jaffna')).k, 4);   // a closed course stays closed
+});
+test('a rank that cannot belong to the Z-score is noticed, a normal one is not', () => {
+  for (const s of 'BMCAET') for (const z of [0, 0.8, 1.4, 2, 2.6]) { const n = F.rankAt(C.curve[s], z); for (const w of [0.7, 1, 1.4]) assert.equal(who({s, z, ir: Math.max(1, Math.round(n * w))}).odd, 0, s + z + w); assert.ok(who({s, z, ir: n * 3 + 200}).odd, s + z); }
+  assert.ok(who({z: 1.3, ir: 120}).odd); const v = who({z: 1.3, ir: 120}); assert.ok([...F.find(C.courses, D.kandy, v)].flat().every((j) => j.merit.k === null)); assert.equal(who({z: -2, ir: 50000}).odd, 0);
+  for (const [a, b] of [[7, 10], [62, 60], [246, 250], [894, 900], [2821, 2800], [12304, 12500]]) assert.equal(F.near(a), b);
+});
