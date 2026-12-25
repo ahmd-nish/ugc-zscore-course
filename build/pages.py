@@ -5,7 +5,7 @@ from names import NAMES
 for l,n in NAMES.items(): open(f'public/data/names-{l}.json','w',encoding='utf-8',newline='\n').write(json.dumps(n,ensure_ascii=False,separators=(',',':')))
 E_DIST=['Colombo','Gampaha','Kalutara','Matale','Kandy','Nuwara Eliya','Galle','Matara','Hambantota','Jaffna','Kilinochchi','Mannar','Mullaitivu','Vavuniya','Trincomalee','Batticaloa','Ampara','Puttalam','Kurunegala','Anuradhapura','Polonnaruwa','Badulla','Monaragala','Kegalle','Ratnapura']
 BASE='https://ugc-zscore-course.netlify.app'; PATH={'en':'/','si':'/si/','ta':'/ta/'}; VID='jiakltnFf1s'
-SHEET=''   # the Google Apps Script web app URL from build/sheet.gs. Empty: searches are not saved, and the page does not say it saves them
+SHEET='https://script.google.com/macros/s/AKfycby25RCGSpFfdR2jmDOiOnAABRUpu5yaVy8XdCTTVWLdIH4jo1mNIsuKdDtWImvztOat/exec'   # the Google Apps Script web app URL from build/sheet.gs. Empty: searches are not saved, and the page does not say it saves them
 import hashlib,glob; V=hashlib.md5(b''.join(open(f'public/assets/{f}','rb').read() for f in ('app.js','style.css'))).hexdigest()[:8]   # new code, new address: the assets are cached for a year
 DV=hashlib.md5(b''.join(open(f,'rb').read() for f in sorted(glob.glob('public/data/*.json')))).hexdigest()[:8]   # new data, new address, so phones never keep an old file
 HBS={l:f'https://www.ugc.ac.lk/downloads/admissions/Handbook_2025_26/student_handbook_{n}.pdf' for l,n in(('en','english'),('si','sinhala'),('ta','tamil'))}
