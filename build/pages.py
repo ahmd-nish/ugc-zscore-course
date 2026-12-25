@@ -1,4 +1,4 @@
-"""Writes index.html, si/index.html, ta/index.html, saved.html, 404.html, sitemap.xml and robots.txt into public/. Run: python build/pages.py"""
+"""Writes index.html, si/index.html, ta/index.html, 404.html, sitemap.xml and robots.txt into public/. Run: python build/pages.py"""
 import sys,json,os,html,re; os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')); sys.path.insert(0,'build'); sys.stdout.reconfigure(encoding='utf-8')
 from words import W,DIST,CODES,SUB
 from names import NAMES
@@ -15,18 +15,19 @@ JSKEYS='you e_z e_znum e_zrange e_zdot e_zdec e_d e_s e_rank e_dmax e_imax e_ord
 h=html.escape
 def page(l):
     w=W[l]; HB,CO=HBS[l],COS[l]; e=lambda k: h(w[k]); nb=lambda k: re.sub(r'(Z-score\S*)',r'<span class="nb">\1</span>',h(w[k]))   # keep Z-score on one line
+    faq=w['faq'][:-1]   # the last question is about saved searches, turned off Dec 25 2026 (see README)
     dn=DIST.get(l,E_DIST); slug=[d.lower().replace(' ','-') for d in E_DIST]
     order=sorted(range(25),key=lambda i:E_DIST[i]); opts=''.join(f'<option value="{slug[i]}">{h(dn[i])}</option>' for i in order)
     js={k:w[k] for k in JSKEYS}; js['lang']=l; js['data']=DV; js['sub']=dict(zip(CODES,SUB[l])); js['dist']={slug[i]:dn[i] for i in range(25)}
     alt=''.join(f'<link rel="alternate" hreflang="{x}" href="{BASE}{PATH[x]}">' for x in PATH)+f'<link rel="alternate" hreflang="x-default" href="{BASE}/">'
-    ld=[{'@context':'https://schema.org','@type':'WebApplication','name':w['title'],'url':BASE+PATH[l],'inLanguage':l,'applicationCategory':'EducationalApplication','operatingSystem':'Any','offers':{'@type':'Offer','price':'0','priceCurrency':'LKR'},'publisher':{'@type':'Organization','name':'NerdByte','url':'https://www.youtube.com/@nerdbyteai'}},{'@context':'https://schema.org','@type':'FAQPage','inLanguage':l,'mainEntity':[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}} for q,a in w['faq']]}]
+    ld=[{'@context':'https://schema.org','@type':'WebApplication','name':w['title'],'url':BASE+PATH[l],'inLanguage':l,'applicationCategory':'EducationalApplication','operatingSystem':'Any','offers':{'@type':'Offer','price':'0','priceCurrency':'LKR'},'publisher':{'@type':'Organization','name':'NerdByte','url':'https://www.youtube.com/@nerdbyteai'}},{'@context':'https://schema.org','@type':'FAQPage','inLanguage':l,'mainEntity':[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}} for q,a in faq]}]
     safe=lambda o: json.dumps(o,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
     nav=''.join(f'<a href="{PATH[x]}" lang="{x}" hreflang="{x}"'+(' aria-current="page"' if x==l else '')+f'>{W[x]["lang"]}</a>' for x in PATH)
     st=''.join(f'<label class="pick"><input type="radio" name="stream" value="{c}"><span>{h(t)}</span></label>' for c,t in zip('BMCAET',w['streams']))
     gr=lambda q,first: f'<option value="">{first}</option>'+''.join(f'<option>{c}</option>' for c in q)
     al=''.join(f'<div class="sg"><select id="a{i}" aria-label="{h(w["subj"].replace("{n}",str(i)))}"><option value="">{e("pick")}</option></select><select id="gr{i}" aria-label="{h(w["subj"].replace("{n}",str(i)))}: {e("grade")}">{gr("ABCSF",e("grade"))}</select></div>' for i in (1,2,3))
     ol=''.join(f'<div><label for="o{c}">{h(t)}</label><select id="o{c}">{gr("ABCSW","-")}</select></div>' for c,t in zip('EMSL',w['ol']))
-    nx=''.join(f'<li><strong>{h(a)}</strong> {h(b)}</li>' for a,b in w['nx']); fq=''.join(f'<details><summary>{h(q)}</summary><p>{h(a)}</p></details>' for q,a in w['faq'])
+    nx=''.join(f'<li><strong>{h(a)}</strong> {h(b)}</li>' for a,b in w['nx']); fq=''.join(f'<details><summary>{h(q)}</summary><p>{h(a)}</p></details>' for q,a in faq)
     return f'''<!doctype html>
 <html lang="{l}">
 <head>
@@ -63,7 +64,6 @@ def page(l):
    <fieldset class="f" id="o" aria-describedby="o-h"><legend>{e('ols')}</legend><p class="help" id="o-h">{e('ols_help')}</p><div class="two four">{ol}</div></fieldset>
    <fieldset class="f"><legend>{e('ranks')}</legend><div class="two"><div><label for="dr">{e('drank')}</label><input id="dr" type="text" inputmode="numeric" maxlength="9" aria-describedby="dr-e"><p class="err" id="dr-e" hidden></p></div><div><label for="ir">{e('irank')}</label><input id="ir" type="text" inputmode="numeric" maxlength="9" aria-describedby="ir-h ir-e"><p class="err" id="ir-e" hidden></p></div></div><p class="help" id="ir-h">{e('ir_help')}</p></fieldset>
    <button class="go" type="submit">{e('go')}</button>
-   <p class="priv">{e('privacy')}</p>
   </form>
  </div>
 </section>
@@ -92,9 +92,7 @@ def page(l):
 '''
 os.makedirs('public/si',exist_ok=True); os.makedirs('public/ta',exist_ok=True)
 for l,p in (('en','index.html'),('si','si/index.html'),('ta','ta/index.html')): open('public/'+p,'w',encoding='utf-8',newline='\n').write(page(l))
-F=['language','stream','district','subjects','zscore','district_rank_range','island_rank_range','very_likely','possible','unlikely','not_open']
-open('public/saved.html','w',encoding='utf-8',newline='\n').write('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Saved</title></head><body><p>Saved.</p><form name="searches" method="POST" data-netlify="true" netlify-honeypot="website" action="/saved.html" hidden><input type="hidden" name="form-name" value="searches"><input name="website">'+''.join(f'<input name="{x}">' for x in F)+'</form></body></html>\n')
 open('public/404.html','w',encoding='utf-8',newline='\n').write('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Page not found | NerdByte</title><link rel="stylesheet" href="/assets/style.css?v='+V+'"></head><body><main class="lost"><h1>This page does not exist</h1><p><a class="btn" href="/">English</a> <a class="btn" href="/si/">සිංහල</a> <a class="btn" href="/ta/">தமிழ்</a></p></main></body></html>\n')
-open('public/robots.txt','w',newline='\n').write(f'User-agent: *\nAllow: /\nDisallow: /saved.html\nSitemap: {BASE}/sitemap.xml\n')
+open('public/robots.txt','w',newline='\n').write(f'User-agent: *\nAllow: /\nSitemap: {BASE}/sitemap.xml\n')
 open('public/sitemap.xml','w',newline='\n').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'+''.join(f'<url><loc>{BASE}{PATH[l]}</loc>'+''.join(f'<xhtml:link rel="alternate" hreflang="{x}" href="{BASE}{PATH[x]}"/>' for x in PATH)+'</url>' for l in PATH)+'</urlset>\n')
 print('pages written',V,{p:os.path.getsize('public/'+p) for p in('index.html','si/index.html','ta/index.html')})

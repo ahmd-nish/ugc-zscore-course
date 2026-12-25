@@ -366,14 +366,6 @@
   $('q').addEventListener('input', function () { all_(); filter(); });
   function calm() { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
 
-  /* save the search (Netlify Forms). It must never disturb the student: errors are ignored, the same search is sent once, at most 30 per visit. */
-  var sent = {}, count = 0;
-  function save(v, g) {
-    var o = {'form-name': 'searches', website: '', language: W.lang, stream: {B: 'Biology', M: 'Maths', C: 'Commerce', A: 'Arts', E: 'Engineering Technology', T: 'Biosystems Technology'}[v.s], district: v.d, subjects: v.a ? v.a.slice().sort().join(' ') : '', zscore: v.z.toFixed(2), district_rank_range: range(v.dr), island_rank_range: range(v.ir), very_likely: g[0].length, possible: g[1].length, unlikely: g[2].length, not_open: g[4].length};
-    var body = new URLSearchParams(o).toString(); if (sent[body] || count >= 30) return; sent[body] = 1; count++;
-    try { fetch('/saved.html', {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: body, keepalive: true}).catch(function () {}); } catch (e) { /* offline */ }
-  }
-
   var turn = 0;
   form.addEventListener('submit', function (e) {
     e.preventDefault(); tried = true; var c = checkAll(read()), b = form.querySelector('.go'); report(c.errors);
@@ -382,7 +374,7 @@
     Promise.all([get('/data/courses.json?v=' + W.data), get('/data/' + v.d + '.json?v=' + W.data), W.lang === 'en' ? LOCAL : get('/data/names-' + W.lang + '.json?v=' + W.data).catch(function () { return LOCAL; })]).then(function (r) {
       if (me !== turn) return; if (!sound(r[0], r[1])) throw new Error('data');
       LOCAL = r[2] && r[2].c && r[2].u ? r[2] : LOCAL; YEARS = r[0].years; v.odd = odd(r[0].curve[v.s], v); var g = find(r[0].courses, r[1], v); shown = v; draw(g, v); $('out').hidden = false; document.body.classList.add('done');
-      $('out').scrollIntoView({behavior: calm() ? 'auto' : 'smooth'}); $('out-h').focus({preventScroll: true}); save(v, g);
+      $('out').scrollIntoView({behavior: calm() ? 'auto' : 'smooth'}); $('out-h').focus({preventScroll: true});
     }).catch(function () {
       var box = $('errors'); box.textContent = ''; box.appendChild(el('strong', '', W.e_load)); var a = el('button', 'link', W.retry); a.type = 'button'; a.addEventListener('click', function () { box.hidden = true; form.requestSubmit(); }); box.appendChild(a); box.hidden = false; box.focus();
     }).then(function () { b.disabled = false; b.textContent = W.go; });

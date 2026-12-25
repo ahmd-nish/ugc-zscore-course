@@ -47,7 +47,7 @@ Change words in `build/words.py`, run `python build/pages.py`, run the tests, th
 
 ## Saved searches
 
-Every search is sent to the Netlify form `searches`: language, stream, district, the three A/L subjects, Z-score with two decimals, rank ranges (never the exact rank) and the size of the groups. Grades are never sent. No name, phone or email. Netlify adds the IP address itself. Form detection must be switched on in Netlify (Forms).
+Turned off on Dec 25 2026: every search was one Netlify Forms submission, and the free plan allows 100 a month for the whole team. Going over pauses every project of the team. Do not turn it back on without a plan that covers the traffic, or a sample (for example 1 search in 50).
 
 ## Data and thanks
 
