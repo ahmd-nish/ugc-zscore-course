@@ -38,6 +38,7 @@ public/          the website (this folder is published)
 build/words.py   English text; words_si.py and words_ta.py: Sinhala and Tamil, formal written style with the UGC's own terms
 build/names.py   course and university names from the Sinhala and Tamil handbooks
 build/pages.py   writes the three pages: python build/pages.py
+public/guide/    aptitude-test-guide.pdf: the free guide to the 24 courses with a test, linked in the results box and at the bottom of each page
 public/img/      card-en.jpg, card-si.jpg, card-ta.jpg: the picture shown when a link is shared (1200 x 630)
 tests/           node --test tests/logic.test.mjs
 netlify.toml     hosting, caching and security headers

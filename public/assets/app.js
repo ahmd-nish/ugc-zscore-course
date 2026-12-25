@@ -316,7 +316,7 @@
       var li = el('li'), b = el('button'), t = el('span', 'nm'); li.hidden = k >= 4 && list.length > 5; b.type = 'button'; b.dataset.en = j.name; t.appendChild(el('b', '', nameOf(j))); t.appendChild(el('span', '', uniOf(j))); b.appendChild(t); b.appendChild(el('span', 'badge g' + j.group, W.g[j.group]));
       b.addEventListener('click', function () { $('q').value = ''; all_(); document.querySelectorAll('#first .group, #lists .group').forEach(function (s) { if (s.rest_ && !document.querySelector('[data-i="' + j.i + '"]')) s.rest_(); }); filter(); var r = document.querySelector('[data-i="' + j.i + '"]'); if (r) { r.scrollIntoView({behavior: 'instant', block: 'center'}); r.tabIndex = -1; r.focus({preventScroll: true}); } });
       li.appendChild(b); ul.appendChild(li);
-    }); box.appendChild(ul);
+    }); box.appendChild(ul); var gd = el('a', 'btn gd', W.guide); gd.href = W.guide_u; gd.target = '_blank'; gd.rel = 'noopener'; box.appendChild(gd);
     if (list.length > 5) { var more = el('button', 'btn fold', fill(W.more, {n: list.length - 4})); more.type = 'button'; more.addEventListener('click', function () { [].forEach.call(ul.children, function (x) { x.hidden = false; }); more.remove(); ul.children[4].firstChild.focus({preventScroll: true}); }); box.appendChild(more); }
   }
   /* island merit and district rank, above the results */

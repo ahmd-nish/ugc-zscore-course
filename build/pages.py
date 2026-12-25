@@ -10,9 +10,10 @@ import hashlib,glob; V=hashlib.md5(b''.join(open(f'public/assets/{f}','rb').read
 DV=hashlib.md5(b''.join(open(f,'rb').read() for f in sorted(glob.glob('public/data/*.json')))).hexdigest()[:8]   # new data, new address, so phones never keep an old file
 HBS={l:f'https://www.ugc.ac.lk/downloads/admissions/Handbook_2025_26/student_handbook_{n}.pdf' for l,n in(('en','english'),('si','sinhala'),('ta','tamil'))}
 COS={l:f'https://www.ugc.ac.lk/downloads/admissions/cutoff_2026/COP_2025_2026-{n}_Final.pdf' for l,n in(('en','ENGLISH'),('si','SINHALA'),('ta','ENGLISH'))}   # UGC has no Tamil cut-off sheet
+GUIDE='/guide/aptitude-test-guide.pdf?v='+hashlib.md5(open('public/guide/aptitude-test-guide.pdf','rb').read()).hexdigest()[:8]   # made by website/guide/make_guide.py
 CARD={l:hashlib.md5(open(f'public/img/card-{l}.jpg','rb').read()).hexdigest()[:8] for l in W}   # the picture shown when a link is shared, made by share.mjs; new picture, new address, so apps fetch it again
 NOTO={'en':'','si':'&family=Noto+Sans+Sinhala:wght@400;600;800','ta':'&family=Noto+Sans+Tamil:wght@400;600;800'}
-JSKEYS='you e_z e_znum e_zrange e_zdot e_zdec e_d e_s e_rank e_dmax e_imax e_order e_sum e_load retry busy go res_line nofind clear g gd empty show hide easier harder last enough years year cut nqc notoff t_apt t_rule t_isl t_new t_nqc rk mer_sum mer_0 mer_c mer_you mer_p mer_pa mer_show mer_back mer_k mer_end mer_all_ mer_ask mer_add mer_fix mer_odd mer_src rk_q rk_m rk_o rk_src med eng streams share_text main main_h rest more main_more needs shared t_prac ol common others e_sub e_dup e_pair e_fit e_gr e_f olg of_n notwith c_in c_n arts_no arts_b1 med_s med_t apt apt_p closed closed_p main_no'.split()
+JSKEYS='you e_z e_znum e_zrange e_zdot e_zdec e_d e_s e_rank e_dmax e_imax e_order e_sum e_load retry busy go res_line nofind clear g gd empty show hide easier harder last enough years year cut nqc notoff t_apt t_rule t_isl t_new t_nqc rk mer_sum mer_0 mer_c mer_you mer_p mer_pa mer_show mer_back mer_k mer_end mer_all_ mer_ask mer_add mer_fix mer_odd mer_src rk_q rk_m rk_o rk_src med eng streams share_text main main_h rest more main_more needs shared t_prac ol common others e_sub e_dup e_pair e_fit e_gr e_f olg of_n notwith c_in c_n arts_no arts_b1 med_s med_t apt apt_p closed closed_p main_no guide'.split()
 h=html.escape
 def page(l):
     w=W[l]; HB,CO=HBS[l],COS[l]; e=lambda k: h(w[k]); nb=lambda k: re.sub(r'(Z-score\S*)',r'<span class="nb">\1</span>',h(w[k]))   # keep Z-score on one line
@@ -20,7 +21,7 @@ def page(l):
     priv=f'\n   <p class="priv">{e("privacy")}</p>' if SHEET else ''
     dn=DIST.get(l,E_DIST); slug=[d.lower().replace(' ','-') for d in E_DIST]
     order=sorted(range(25),key=lambda i:E_DIST[i]); opts=''.join(f'<option value="{slug[i]}">{h(dn[i])}</option>' for i in order)
-    js={k:w[k] for k in JSKEYS}; js['lang']=l; js['data']=DV; js['sheet']=SHEET; js['sub']=dict(zip(CODES,SUB[l])); js['dist']={slug[i]:dn[i] for i in range(25)}
+    js={k:w[k] for k in JSKEYS}; js['lang']=l; js['data']=DV; js['sheet']=SHEET; js['guide_u']=GUIDE; js['sub']=dict(zip(CODES,SUB[l])); js['dist']={slug[i]:dn[i] for i in range(25)}
     alt=''.join(f'<link rel="alternate" hreflang="{x}" href="{BASE}{PATH[x]}">' for x in PATH)+f'<link rel="alternate" hreflang="x-default" href="{BASE}/">'
     ld=[{'@context':'https://schema.org','@type':'WebApplication','name':w['title'],'url':BASE+PATH[l],'inLanguage':l,'applicationCategory':'EducationalApplication','operatingSystem':'Any','offers':{'@type':'Offer','price':'0','priceCurrency':'LKR'},'publisher':{'@type':'Organization','name':'NerdByte','url':'https://www.youtube.com/@nerdbyteai'}},{'@context':'https://schema.org','@type':'FAQPage','inLanguage':l,'mainEntity':[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}} for q,a in faq]}]
     safe=lambda o: json.dumps(o,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
@@ -83,7 +84,8 @@ def page(l):
  <div id="lists"></div>
  <div class="next"><h2>{e('next')}</h2><ol>{nx}</ol><p class="btns"><a class="btn" href="{HB}" target="_blank" rel="noopener">{e('handbook')}</a><a class="btn" href="{CO}" target="_blank" rel="noopener">{e('cutoffs')}</a><button type="button" class="btn" id="print">{e('save')}</button><a class="btn wa" id="wa" href="https://wa.me/" target="_blank" rel="noopener">{e('share')}</a></p></div>
 </div></section>
-<section class="video"><div class="wrap"><div><h2>{nb('vid')}</h2><p>{nb('vid_p')}</p></div><p class="btns"><a class="btn" href="https://youtu.be/{VID}" target="_blank" rel="noopener">{e('vid_btn')}</a><a class="btn yt" href="https://www.youtube.com/@nerdbyteai?sub_confirmation=1" target="_blank" rel="noopener">{e('sub')}</a></p></div></section>
+<section class="video"><div class="wrap"><div><h2>{nb('vid')}</h2><p>{nb('vid_p')}</p></div><p class="btns"><a class="btn" href="https://youtu.be/{VID}" target="_blank" rel="noopener">{e('vid_btn')}</a><a class="btn yt" href="https://www.youtube.com/@nerdbyteai?sub_confirmation=1" target="_blank" rel="noopener">{e('sub')}</a></p></div>
+<div class="wrap"><div><h2>{e('guide')}</h2><p>{e('guide_p')}</p></div><p class="btns"><a class="btn" id="guide" href="{GUIDE}" target="_blank" rel="noopener">{e('guide')}</a></p></div></section>
 <section class="faq"><div class="wrap"><h2>{e('how')}</h2>{fq}</div></section>
 </main>
 <footer><div class="wrap"><p>{e('foot')}</p><p><strong>{e('foot_src')}:</strong> <a href="{CO}" target="_blank" rel="noopener">UGC cut-offs 2025/2026</a>, <a href="{HB}" target="_blank" rel="noopener">UGC handbook 2025/2026</a>, <a href="https://ugc.ac.lk/downloads/statistics/stat_2024/Chapter%202.pdf" target="_blank" rel="noopener">UGC Statistics 2024</a>, <a href="https://wpedu.lk/al/dashboard" target="_blank" rel="noopener">A/L 2026 totals, Western Province Department of Education</a>, <a href="https://github.com/madukamalruk/sri-lanka-ugc-cutoffs-dataset" target="_blank" rel="noopener">cut-off dataset</a>. {e('foot_data')}</p></div></footer>
