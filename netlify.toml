@@ -1,5 +1,10 @@
 [build]
   publish = "public"
+  # A failing test stops the deploy, and the last good version stays live.
+  command = "node --test tests/*.test.mjs"
+
+[build.environment]
+  NODE_VERSION = "22"
 
 # Data changes once a year. Pages are checked again on every visit.
 [[headers]]

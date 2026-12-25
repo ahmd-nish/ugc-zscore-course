@@ -43,7 +43,7 @@ tests/           node --test tests/logic.test.mjs
 netlify.toml     hosting, caching and security headers
 ```
 
-Change words in `build/words.py`, run `python build/pages.py`, run the tests, then push. Every push to `main` goes live. On the free Netlify plan a live deploy costs 15 of 300 monthly credits, so test locally and push several changes together. This project has no preview deploys.
+Change words in `build/words.py`, run `python build/pages.py`, run the tests, then push. Every push to `main` goes live, but Netlify runs the tests first (`netlify.toml`): if one fails, the deploy stops and the last good version stays live. On the free Netlify plan a live deploy costs 15 of 300 monthly credits, so test locally and push several changes together. This project has no preview deploys.
 
 ## Saved searches
 
