@@ -47,7 +47,9 @@ Change words in `build/words.py`, run `python build/pages.py`, run the tests, th
 
 ## Saved searches
 
-Turned off on Dec 25 2026: every search was one Netlify Forms submission, and the free plan allows 100 a month for the whole team. Going over pauses every project of the team. Do not turn it back on without a plan that covers the traffic, or a sample (for example 1 search in 50).
+Netlify Forms was turned off on Dec 25 2026: every search was one submission, and the free plan allows 100 a month for the whole team. Going over pauses every project of the team.
+
+Searches can go to a Google Sheet instead (free): set up `build/sheet.gs` as described at its top, put the web app URL in `SHEET` in `build/pages.py`, run `python build/pages.py`, push. With `SHEET` empty nothing is sent, and the privacy line and the "What do you save" question are left out of the pages. What is sent: language, stream, district, the three A/L subjects, Z-score with two decimals, rank ranges (never the exact rank) and the size of the groups. Grades are never sent. Google receives the IP address with each request.
 
 ## Data and thanks
 

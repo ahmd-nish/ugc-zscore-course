@@ -5,6 +5,7 @@ from names import NAMES
 for l,n in NAMES.items(): open(f'public/data/names-{l}.json','w',encoding='utf-8',newline='\n').write(json.dumps(n,ensure_ascii=False,separators=(',',':')))
 E_DIST=['Colombo','Gampaha','Kalutara','Matale','Kandy','Nuwara Eliya','Galle','Matara','Hambantota','Jaffna','Kilinochchi','Mannar','Mullaitivu','Vavuniya','Trincomalee','Batticaloa','Ampara','Puttalam','Kurunegala','Anuradhapura','Polonnaruwa','Badulla','Monaragala','Kegalle','Ratnapura']
 BASE='https://ugc-zscore-course.netlify.app'; PATH={'en':'/','si':'/si/','ta':'/ta/'}; VID='jiakltnFf1s'
+SHEET=''   # the Google Apps Script web app URL from build/sheet.gs. Empty: searches are not saved, and the page does not say it saves them
 import hashlib,glob; V=hashlib.md5(b''.join(open(f'public/assets/{f}','rb').read() for f in ('app.js','style.css'))).hexdigest()[:8]   # new code, new address: the assets are cached for a year
 DV=hashlib.md5(b''.join(open(f,'rb').read() for f in sorted(glob.glob('public/data/*.json')))).hexdigest()[:8]   # new data, new address, so phones never keep an old file
 HBS={l:f'https://www.ugc.ac.lk/downloads/admissions/Handbook_2025_26/student_handbook_{n}.pdf' for l,n in(('en','english'),('si','sinhala'),('ta','tamil'))}
@@ -15,10 +16,11 @@ JSKEYS='you e_z e_znum e_zrange e_zdot e_zdec e_d e_s e_rank e_dmax e_imax e_ord
 h=html.escape
 def page(l):
     w=W[l]; HB,CO=HBS[l],COS[l]; e=lambda k: h(w[k]); nb=lambda k: re.sub(r'(Z-score\S*)',r'<span class="nb">\1</span>',h(w[k]))   # keep Z-score on one line
-    faq=w['faq'][:-1]   # the last question is about saved searches, turned off Dec 25 2026 (see README)
+    faq=w['faq'] if SHEET else w['faq'][:-1]   # the last question is about saved searches
+    priv=f'\n   <p class="priv">{e("privacy")}</p>' if SHEET else ''
     dn=DIST.get(l,E_DIST); slug=[d.lower().replace(' ','-') for d in E_DIST]
     order=sorted(range(25),key=lambda i:E_DIST[i]); opts=''.join(f'<option value="{slug[i]}">{h(dn[i])}</option>' for i in order)
-    js={k:w[k] for k in JSKEYS}; js['lang']=l; js['data']=DV; js['sub']=dict(zip(CODES,SUB[l])); js['dist']={slug[i]:dn[i] for i in range(25)}
+    js={k:w[k] for k in JSKEYS}; js['lang']=l; js['data']=DV; js['sheet']=SHEET; js['sub']=dict(zip(CODES,SUB[l])); js['dist']={slug[i]:dn[i] for i in range(25)}
     alt=''.join(f'<link rel="alternate" hreflang="{x}" href="{BASE}{PATH[x]}">' for x in PATH)+f'<link rel="alternate" hreflang="x-default" href="{BASE}/">'
     ld=[{'@context':'https://schema.org','@type':'WebApplication','name':w['title'],'url':BASE+PATH[l],'inLanguage':l,'applicationCategory':'EducationalApplication','operatingSystem':'Any','offers':{'@type':'Offer','price':'0','priceCurrency':'LKR'},'publisher':{'@type':'Organization','name':'NerdByte','url':'https://www.youtube.com/@nerdbyteai'}},{'@context':'https://schema.org','@type':'FAQPage','inLanguage':l,'mainEntity':[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}} for q,a in faq]}]
     safe=lambda o: json.dumps(o,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
@@ -63,7 +65,7 @@ def page(l):
    <fieldset class="f" id="a" aria-describedby="a-h a-e" hidden><legend>{e('als')}</legend><p class="help" id="a-h">{e('als_help')}</p>{al}<p class="err" id="a-e" hidden></p></fieldset>
    <fieldset class="f" id="o" aria-describedby="o-h"><legend>{e('ols')}</legend><p class="help" id="o-h">{e('ols_help')}</p><div class="two four">{ol}</div></fieldset>
    <fieldset class="f"><legend>{e('ranks')}</legend><div class="two"><div><label for="dr">{e('drank')}</label><input id="dr" type="text" inputmode="numeric" maxlength="9" aria-describedby="dr-e"><p class="err" id="dr-e" hidden></p></div><div><label for="ir">{e('irank')}</label><input id="ir" type="text" inputmode="numeric" maxlength="9" aria-describedby="ir-h ir-e"><p class="err" id="ir-e" hidden></p></div></div><p class="help" id="ir-h">{e('ir_help')}</p></fieldset>
-   <button class="go" type="submit">{e('go')}</button>
+   <button class="go" type="submit">{e('go')}</button>{priv}
   </form>
  </div>
 </section>
