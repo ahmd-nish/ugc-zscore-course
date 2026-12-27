@@ -11,7 +11,7 @@ W={
  brand='Z-score course finder', skip='Skip to the form', langs='Language',
  h1='Which courses can your Z-score reach?', lead='Type your 2026 A/L Z-score. We compare it with 10 years of official UGC cut-offs for your district.',
  z='Your Z-score', z_help='It is on your results sheet. Example: 1.3456', district='Your district', district_help='The district of your school', choose='Choose your district', stream='Your stream',
- streams=['Biology','Maths','Commerce','Arts','Engineering Technology','Biosystems Technology'],
+ streams=['Biology','Maths','Commerce','Arts','Engineering Technology (E-Tech)','Biosystems Technology (Bio-Tech)'],
  ranks='Your ranks (you can skip these)', drank='District rank', irank='Island rank', go='Show my courses', busy='Looking at 10 years of cut-offs',
  privacy='No name, no phone number, no email. We save the search itself (Z-score, district, stream, subjects and a rough rank range, but not your grades) to plan our next videos.',
  you='You',

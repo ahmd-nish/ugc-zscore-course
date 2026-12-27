@@ -26,7 +26,7 @@ def page(l):
     ld=[{'@context':'https://schema.org','@type':'WebApplication','name':w['title'],'url':BASE+PATH[l],'inLanguage':l,'applicationCategory':'EducationalApplication','operatingSystem':'Any','offers':{'@type':'Offer','price':'0','priceCurrency':'LKR'},'publisher':{'@type':'Organization','name':'NerdByte','url':'https://www.youtube.com/@nerdbyteai'}},{'@context':'https://schema.org','@type':'FAQPage','inLanguage':l,'mainEntity':[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}} for q,a in faq]}]
     safe=lambda o: json.dumps(o,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
     nav=''.join(f'<a href="{PATH[x]}" lang="{x}" hreflang="{x}"'+(' aria-current="page"' if x==l else '')+f'>{W[x]["lang"]}</a>' for x in PATH)
-    st=''.join(f'<label class="pick"><input type="radio" name="stream" value="{c}"><span>{h(t)}</span></label>' for c,t in zip('BMCAET',w['streams']))
+    st=''.join(f'<label class="pick"><input type="radio" name="stream" value="{c}"><span>{h(t).replace("-","&#8288;-&#8288;")}</span></label>' for c,t in zip('BMCAET',w['streams']))
     gr=lambda q,first: f'<option value="">{first}</option>'+''.join(f'<option>{c}</option>' for c in q)
     al=''.join(f'<div class="sg"><select id="a{i}" aria-label="{h(w["subj"].replace("{n}",str(i)))}"><option value="">{e("pick")}</option></select><select id="gr{i}" aria-label="{h(w["subj"].replace("{n}",str(i)))}: {e("grade")}">{gr("ABCSF",e("grade"))}</select></div>' for i in (1,2,3))
     ol=''.join(f'<div><label for="o{c}">{h(t)}</label><select id="o{c}">{gr("ABCSW","-")}</select></div>' for c,t in zip('EMSL',w['ol']))
