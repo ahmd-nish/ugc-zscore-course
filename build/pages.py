@@ -86,6 +86,7 @@ def page(l):
 <section class="video" id="video"><div class="wrap"><div><h2>{nb('vid')}</h2><p>{nb('vid_p')}</p>
   <div class="player" id="player"><button type="button" id="play" data-v="{VID}"><img src="/img/video.webp" width="960" height="540" loading="lazy" alt="{e('vid')}"><span>{e('vid_btn')}</span></button></div>
   <p class="vh">{e('vid_how')}</p></div><p class="btns"><a class="btn" href="https://youtu.be/{VID}" target="_blank" rel="noopener">{e('vid_yt')}</a><a class="btn yt" href="https://www.youtube.com/@nerdbyteai?sub_confirmation=1" target="_blank" rel="noopener">{e('sub')}</a></p></div>
+<div class="wrap" id="join"><div><h2>{e('join')}</h2><p>{e('join_p')}</p></div><p class="btns"><a class="btn wa" href="https://whatsapp.com/channel/0029VbEc8AzEVccFOXR0RX03" target="_blank" rel="noopener">{e('join_wa')}</a><a class="btn" href="https://forms.gle/vCnXe5R63GoYqWff6" target="_blank" rel="noopener">{e('join_live')}</a></p></div>
 <div class="wrap"><div><h2>{e('guide')}</h2><p>{e('guide_p')}</p></div><p class="btns"><a class="btn" id="guide" href="{GUIDE}" target="_blank" rel="noopener">{e('guide')}</a></p></div></section>
 <section class="faq"><div class="wrap"><h2>{e('how')}</h2>{fq}</div></section>
 </main>
