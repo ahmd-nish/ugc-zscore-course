@@ -145,3 +145,14 @@ test('a merit seat never turns "unlikely" straight into "very likely" (owner che
     a[0].forEach((j) => assert.notEqual(old[j.i], 2, `${s} ${d} ${z.toFixed(2)} ${j.name}, ${j.uni}`)); }
   const v = who({s: 'B', d: 'mullaitivu', z: 1.2, ir: F.rankAt(C.curve.B, 1.2)}), x = get(F.find(C.courses, D.mullaitivu, v), I('Sports Science and Management', 'Jayewardenepura')); assert.equal(x.k, 1); assert.equal(x.m.k, 1);
 });
+test('our videos: each stream gets its own video once it is public', () => {
+  const words = (l) => JSON.parse(fs.readFileSync(new URL('../public/' + l + 'index.html', import.meta.url), 'utf8').match(/id="words">(.*?)<\/script>/s)[1]).vids;
+  for (const l of ['', 'si/', 'ta/']) {
+    const v = words(l), before = Date.parse('2027-01-01T04:00:00Z'), after = Date.parse('2027-01-01T05:00:00Z'), id = (s, t) => { const p = F.videoFor(v, s, t); return p.own + ' ' + p.video.id; };
+    assert.equal(id('B', before), 'true as5-Bdov1ws'); assert.equal(id('M', before), 'true -gDy8gCMgKU'); assert.equal(id('C', before), 'true aRcGhXn01cs');
+    assert.equal(id('A', before), 'false lufoaflI4V4'); assert.equal(id('A', after), 'true -JkLM4ziHBo');
+    for (const s of 'BMCAET') assert.ok(F.videoFor(v, s, after).video, s);
+    for (const x of v) { assert.ok(x.t.length > 8 && !/[\u2013\u2014]/.test(x.t)); assert.ok(fs.statSync(new URL('../public/img/v/' + x.id + '.webp', import.meta.url)).size > 5000, x.id); }
+    assert.equal(new Set(v.map((x) => x.id)).size, v.length);
+  }
+});

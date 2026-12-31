@@ -168,7 +168,12 @@
     return [{key: v.dr <= q ? 'rk_q' : v.dr <= m + q ? 'rk_m' : 'rk_o', r: v.dr, m: m, q: q, t: m + q}];
   }
   function tests(g) { return g[0].concat(g[1]).filter(function (j) { return j.flags & 1; }); }   // aptitude or practical test courses within reach
-  var api = {ALL: ALL, COMMON: COMMON, START: START, checkSubjects: checkSubjects, artsRule: artsRule, open: open, tests: tests, checkZ: checkZ, checkRank: checkRank, checkAll: checkAll, judge: judge, find: find, split: split, MAIN: MAIN, range: range, rankCheck: rankCheck, merit: merit, rankAt: rankAt, odd: odd, near: near, mainEnd: mainEnd, DISTRICTS: DISTRICTS, SEATS: SEATS, BITS: BITS, MAX_DISTRICT_RANK: MAX_DISTRICT_RANK, MAX_ISLAND_RANK: MAX_ISLAND_RANK};
+  /* the video for a stream: its own one if it is public already, else the general one */
+  function videoFor(list, s, now) {
+    var up = list.filter(function (v) { return !v.start || now >= Date.parse(v.start); }), own = up.filter(function (v) { return v.stream === s; })[0];
+    return {own: !!own, video: own || up.filter(function (v) { return v.first; })[0] || null};
+  }
+  var api = {videoFor: videoFor, ALL: ALL, COMMON: COMMON, START: START, checkSubjects: checkSubjects, artsRule: artsRule, open: open, tests: tests, checkZ: checkZ, checkRank: checkRank, checkAll: checkAll, judge: judge, find: find, split: split, MAIN: MAIN, range: range, rankCheck: rankCheck, merit: merit, rankAt: rankAt, odd: odd, near: near, mainEnd: mainEnd, DISTRICTS: DISTRICTS, SEATS: SEATS, BITS: BITS, MAX_DISTRICT_RANK: MAX_DISTRICT_RANK, MAX_ISLAND_RANK: MAX_ISLAND_RANK};
   if (typeof document === 'undefined') { root.ZF = api; return; }
 
   /* ---------- page ---------- */
@@ -240,6 +245,14 @@
     cache[u] = go().catch(go).catch(function (e) { delete cache[u]; throw e; }); return cache[u];
   }
   function sound(c, r) { return c && Array.isArray(c.courses) && Array.isArray(r) && r.length === c.courses.length && c.years.length === 10 && !!c.curve && r.every(function (x) { return Array.isArray(x[0]) && x[0].length === 10; }); }
+
+  /* the video of the student's stream, on top of the results */
+  function topVideo(s) {
+    var p = videoFor(W.vids, s, Date.now()), box = $('vtop'), d = el('div', 'vid'), a = el('a', 'v'), i = el('img'), m = el('a', 'link', W.vid_more); stop(); box.textContent = ''; box.hidden = !p.video; if (!p.video) return;
+    a.href = 'https://youtu.be/' + p.video.id; a.dataset.v = p.video.id; a.target = '_blank'; a.rel = 'noopener'; i.src = '/img/v/' + p.video.id + '.webp'; i.width = 720; i.height = 405; i.alt = '';
+    a.appendChild(i); a.appendChild(el('b', '', p.video.t)); a.appendChild(el('span', 'pl', W.vid_btn)); d.appendChild(a); m.href = '#video';
+    box.appendChild(el('h3', '', W.vid_top)); if (!p.own) box.appendChild(el('p', '', W.vid_soon)); box.appendChild(d); box.appendChild(m);
+  }
 
   /* one course */
   var YEARS = [], LOCAL = {c: {}, u: {}};   // official Sinhala or Tamil names, with the English name kept under them
@@ -387,6 +400,7 @@
     if (inner.children.length) r.appendChild(why);
   }
   function draw(all, v) {
+    topVideo(v.s);
     var p = split(all, v.s), g = p.rest; p.end = mainEnd(all, v.s); mainCourse(p, v, all);
     var tiles = $('tiles'), lists = $('lists'), sum = $('out-s'); tiles.textContent = ''; lists.textContent = ''; $('q').value = '';
     $('out-l').textContent = fill(W.res_line, {z: String(+v.z.toFixed(4)), d: W.dist[v.d], s: W.streams['BMCAET'.indexOf(v.s)]});
@@ -441,6 +455,13 @@
   window.addEventListener('beforeprint', function () { document.querySelectorAll('#lists .group').forEach(function (s) { if (s.rest_) s.rest_(); }); });
   $('print').addEventListener('click', function () { window.print(); }); // very likely and possible; unlikely only if the student opened it
   $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(W.share_text + ' ' + location.origin + (W.lang === 'en' ? '/' : '/' + W.lang + '/'));
-  $('play').addEventListener('click', function () { var f = el('iframe'); f.src = 'https://www.youtube-nocookie.com/embed/' + this.dataset.v + '?autoplay=1&rel=0&hl=' + W.lang; f.title = this.querySelector('img').alt; f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.allowFullscreen = true; $('player').replaceChildren(f); });
+  /* our videos: a tap plays the video on the page, one at a time. Without JavaScript the link opens YouTube */
+  function stop() { document.querySelectorAll('.vid.on').forEach(function (x) { x.classList.remove('on'); x.querySelector('iframe').remove(); }); }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a.v'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); stop();
+    var f = el('iframe'); f.src = 'https://www.youtube-nocookie.com/embed/' + a.dataset.v + '?autoplay=1&rel=0&hl=' + W.lang; f.title = a.querySelector('b').textContent; f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.allowFullscreen = true;
+    a.parentNode.insertBefore(f, a); a.parentNode.classList.add('on'); f.focus();
+  });
+  document.querySelectorAll('.vid[data-start]').forEach(function (x) { x.hidden = Date.now() < Date.parse(x.dataset.start); });
   restore();
 })(typeof globalThis !== 'undefined' ? globalThis : this);

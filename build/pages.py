@@ -2,9 +2,10 @@
 import sys,json,os,html,re; os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')); sys.path.insert(0,'build'); sys.stdout.reconfigure(encoding='utf-8')
 from words import W,DIST,CODES,SUB
 from names import NAMES
+from videos import VIDEOS
 for l,n in NAMES.items(): open(f'public/data/names-{l}.json','w',encoding='utf-8',newline='\n').write(json.dumps(n,ensure_ascii=False,separators=(',',':')))
 E_DIST=['Colombo','Gampaha','Kalutara','Matale','Kandy','Nuwara Eliya','Galle','Matara','Hambantota','Jaffna','Kilinochchi','Mannar','Mullaitivu','Vavuniya','Trincomalee','Batticaloa','Ampara','Puttalam','Kurunegala','Anuradhapura','Polonnaruwa','Badulla','Monaragala','Kegalle','Ratnapura']
-BASE='https://ugc-zscore-course.netlify.app'; PATH={'en':'/','si':'/si/','ta':'/ta/'}; VID='jiakltnFf1s'
+BASE='https://ugc-zscore-course.netlify.app'; PATH={'en':'/','si':'/si/','ta':'/ta/'}
 SHEET='https://script.google.com/macros/s/AKfycby25RCGSpFfdR2jmDOiOnAABRUpu5yaVy8XdCTTVWLdIH4jo1mNIsuKdDtWImvztOat/exec'   # the Google Apps Script web app URL from build/sheet.gs. Empty: searches are not saved, and the page does not say it saves them
 import hashlib,glob; V=hashlib.md5(b''.join(open(f'public/assets/{f}','rb').read() for f in ('app.js','style.css'))).hexdigest()[:8]   # new code, new address: the assets are cached for a year
 DV=hashlib.md5(b''.join(open(f,'rb').read() for f in sorted(glob.glob('public/data/*.json')))).hexdigest()[:8]   # new data, new address, so phones never keep an old file
@@ -12,7 +13,7 @@ HBS={l:f'https://www.ugc.ac.lk/downloads/admissions/Handbook_2025_26/student_han
 COS={l:f'https://www.ugc.ac.lk/downloads/admissions/cutoff_2026/COP_2025_2026-{n}_Final.pdf' for l,n in(('en','ENGLISH'),('si','SINHALA'),('ta','ENGLISH'))}   # UGC has no Tamil cut-off sheet
 GUIDE='/guide/aptitude-test-guide.pdf?v='+hashlib.md5(open('public/guide/aptitude-test-guide.pdf','rb').read()).hexdigest()[:8]   # made by website/guide/make_guide.py
 CARD={l:hashlib.md5(open(f'public/img/card-{l}.jpg','rb').read()).hexdigest()[:8] for l in W}   # the picture shown when a link is shared, made by share.mjs; new picture, new address, so apps fetch it again
-JSKEYS='you e_z e_znum e_zrange e_zdot e_zdec e_d e_s e_rank e_dmax e_imax e_order e_sum e_load retry busy go res_line nofind clear g gd empty show hide last enough years year cut nqc notoff t_apt t_rule t_isl t_new t_nqc rk mer_sum mer_0 mer_c mer_you mer_p mer_pa mer_show mer_back mer_k mer_end mer_all_ mer_ask mer_add mer_fix mer_odd mer_src rk_q rk_m rk_o rk_src med eng streams share_text main main_h rest more main_more needs shared t_prac ol common others e_sub e_dup e_pair e_fit e_gr e_f olg of_n notwith c_in c_n arts_no arts_b1 med_s med_t apt apt_p closed closed_p main_no guide v_up v_dn exp vs main_far main_close main_dream main_see sum_0 sum_none why back_msg back_clear k_yes k_no k_nil'.split()
+JSKEYS='you e_z e_znum e_zrange e_zdot e_zdec e_d e_s e_rank e_dmax e_imax e_order e_sum e_load retry busy go res_line nofind clear g gd empty show hide last enough years year cut nqc notoff t_apt t_rule t_isl t_new t_nqc rk mer_sum mer_0 mer_c mer_you mer_p mer_pa mer_show mer_back mer_k mer_end mer_all_ mer_ask mer_add mer_fix mer_odd mer_src rk_q rk_m rk_o rk_src med eng streams share_text main main_h rest more main_more needs shared t_prac ol common others e_sub e_dup e_pair e_fit e_gr e_f olg of_n notwith c_in c_n arts_no arts_b1 med_s med_t apt apt_p closed closed_p main_no guide v_up v_dn exp vs main_far main_close main_dream main_see sum_0 sum_none why back_msg back_clear vid_btn vid_top vid_soon vid_more k_yes k_no k_nil'.split()
 h=html.escape
 def page(l):
     w=W[l]; HB,CO=HBS[l],COS[l]; e=lambda k: h(w[k]); nb=lambda k: re.sub(r'(Z-score\S*)',r'<span class="nb">\1</span>',h(w[k]))   # keep Z-score on one line
@@ -20,7 +21,7 @@ def page(l):
     priv=f'\n   <p class="priv">{e("privacy")}</p>' if SHEET else ''
     dn=DIST.get(l,E_DIST); slug=[d.lower().replace(' ','-') for d in E_DIST]
     order=sorted(range(25),key=lambda i:E_DIST[i]); opts=''.join(f'<option value="{slug[i]}">{h(dn[i])}</option>' for i in order)
-    js={k:w[k] for k in JSKEYS}; js['lang']=l; js['data']=DV; js['sheet']=SHEET; js['guide_u']=GUIDE; js['sub']=dict(zip(CODES,SUB[l])); js['dist']={slug[i]:dn[i] for i in range(25)}
+    js={k:w[k] for k in JSKEYS}; js['lang']=l; js['vids']=[{'id':v['id'],'t':v[l],**{k:v[k] for k in('stream','start','first') if k in v}} for v in VIDEOS]; js['data']=DV; js['sheet']=SHEET; js['guide_u']=GUIDE; js['sub']=dict(zip(CODES,SUB[l])); js['dist']={slug[i]:dn[i] for i in range(25)}
     alt=''.join(f'<link rel="alternate" hreflang="{x}" href="{BASE}{PATH[x]}">' for x in PATH)+f'<link rel="alternate" hreflang="x-default" href="{BASE}/">'
     ld=[{'@context':'https://schema.org','@type':'WebApplication','name':w['title'],'url':BASE+PATH[l],'inLanguage':l,'applicationCategory':'EducationalApplication','operatingSystem':'Any','offers':{'@type':'Offer','price':'0','priceCurrency':'LKR'},'publisher':{'@type':'Organization','name':'NerdByte','url':'https://www.youtube.com/@nerdbyteai'}},{'@context':'https://schema.org','@type':'FAQPage','inLanguage':l,'mainEntity':[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}} for q,a in faq]}]
     safe=lambda o: json.dumps(o,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
@@ -30,6 +31,7 @@ def page(l):
     al=''.join(f'<div class="sg"><select id="a{i}" aria-label="{h(w["subj"].replace("{n}",str(i)))}"><option value="">{e("pick")}</option></select><select id="gr{i}" aria-label="{h(w["subj"].replace("{n}",str(i)))}: {e("grade")}">{gr("ABCSF",e("grade"))}</select></div>' for i in (1,2,3))
     ol=''.join(f'<div><label for="o{c}">{h(t)}</label><select id="o{c}">{gr("ABCSW","-")}</select></div>' for c,t in zip('EMSL',w['ol']))
     nx=''.join(f'<li><strong>{h(a)}</strong> {h(b)}</li>' for a,b in w['nx']); fq=''.join(f'<details><summary>{h(q)}</summary><p>{h(a)}</p></details>' for q,a in faq)
+    vd=''.join(f'<li class="vid" id="v-{v["id"]}"'+(f' data-start="{v["start"]}" hidden' if 'start' in v else '')+f'><a class="v" href="https://youtu.be/{v["id"]}" data-v="{v["id"]}" target="_blank" rel="noopener"><img src="/img/v/{v["id"]}.webp" width="720" height="405" loading="lazy" alt=""><b>{h(v[l])}</b></a></li>' for v in VIDEOS)
     return f'''<!doctype html>
 <html lang="{l}">
 <head>
@@ -53,7 +55,7 @@ def page(l):
 <main>
 <section class="hero">
  <div class="wrap">
-  <div class="say"><h1>{nb('h1')}</h1><p>{nb('lead')}</p><a class="vlink" href="#video"><span>{nb('vid_link')}</span></a></div>
+  <div class="say"><h1>{nb('h1')}</h1><p>{nb('lead')}</p><a class="vlink" href="#v-jiakltnFf1s"><span>{nb('vid_link')}</span></a></div>
   <form id="form" novalidate autocomplete="off">
    <div id="errors" class="errors" role="alert" tabindex="-1" hidden></div>
    <p class="back" id="back" hidden><span>{e('back_msg')}</span> <button type="button" class="link" id="back-x">{e('back_clear')}</button></p>
@@ -71,7 +73,8 @@ def page(l):
 </section>
 <noscript><p class="wrap nojs">{e('nojs')}</p></noscript>
 <section id="out" class="out" hidden><div class="wrap">
- <div class="outhead"><h2 id="out-h" tabindex="-1">{e('res')}</h2><p id="out-l"></p><p id="out-s" class="sum" hidden></p><div id="tiles" class="tiles"></div><button type="button" id="edit" class="link">{e('change')}</button></div>
+ <div class="outtop"><div class="outhead"><h2 id="out-h" tabindex="-1">{e('res')}</h2><p id="out-l"></p><p id="out-s" class="sum" hidden></p><div id="tiles" class="tiles"></div><button type="button" id="edit" class="link">{e('change')}</button></div>
+ <aside id="vtop" class="vtop" aria-label="{e('vid_top')}"></aside></div>
  <p id="live" class="sr" aria-live="polite"></p>
  <div id="first"></div>
  <p class="trust">{e('trust')} <a href="{CO}" target="_blank" rel="noopener">{e('cutoffs')}</a></p>
@@ -83,9 +86,8 @@ def page(l):
  <div id="lists"></div>
  <div class="next" id="next"><h2>{e('next')}</h2><ol>{nx}</ol><p class="btns"><a class="btn" href="{HB}" target="_blank" rel="noopener">{e('handbook')}</a><a class="btn" href="{CO}" target="_blank" rel="noopener">{e('cutoffs')}</a><button type="button" class="btn" id="print">{e('save')}</button><a class="btn wa" id="wa" href="https://wa.me/" target="_blank" rel="noopener">{e('share')}</a></p></div>
 </div></section>
-<section class="video" id="video"><div class="wrap"><div><h2>{nb('vid')}</h2><p>{nb('vid_p')}</p>
-  <div class="player" id="player"><button type="button" id="play" data-v="{VID}"><img src="/img/video.webp" width="960" height="540" loading="lazy" alt="{e('vid')}"><span>{e('vid_btn')}</span></button></div>
-  <p class="vh">{e('vid_how')}</p></div><p class="btns"><a class="btn" href="https://youtu.be/{VID}" target="_blank" rel="noopener">{e('vid_yt')}</a><a class="btn yt" href="https://www.youtube.com/@nerdbyteai?sub_confirmation=1" target="_blank" rel="noopener">{e('sub')}</a></p></div>
+<section class="video" id="video"><div class="wrap all"><div><h2>{nb('vid')}</h2><p>{nb('vid_p')}</p></div><ul class="vids">{vd}</ul>
+  <p class="vh">{e('vid_how')}</p><p class="btns"><a class="btn yt" href="https://www.youtube.com/@nerdbyteai?sub_confirmation=1" target="_blank" rel="noopener">{e('sub')}</a><a class="btn" href="https://www.youtube.com/@nerdbyteai/videos" target="_blank" rel="noopener">{e('vid_all')}</a></p></div>
 <div class="wrap" id="join"><div><h2>{e('join')}</h2><p>{e('join_p')}</p></div><p class="btns"><a class="btn wa" href="https://whatsapp.com/channel/0029VbEc8AzEVccFOXR0RX03" target="_blank" rel="noopener">{e('join_wa')}</a><a class="btn" href="https://forms.gle/vCnXe5R63GoYqWff6" target="_blank" rel="noopener">{e('join_live')}</a></p></div>
 <div class="wrap"><div><h2>{e('guide')}</h2><p>{e('guide_p')}</p></div><p class="btns"><a class="btn" id="guide" href="{GUIDE}" target="_blank" rel="noopener">{e('guide')}</a></p></div></section>
 <section class="faq"><div class="wrap"><h2>{e('how')}</h2>{fq}</div></section>

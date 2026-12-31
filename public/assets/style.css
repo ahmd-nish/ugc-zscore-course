@@ -269,14 +269,32 @@ summary{cursor:pointer;font-weight:700;padding:9px 0;min-height:44px}
 .video h2,.faq h2{font-size:clamp(26px,5vw,40px)}
 .video p{margin-top:10px;max-width:40em}
 .yt{background:var(--yt);border-color:var(--yt);color:#fff}
-.player{background:var(--ink);border-radius:12px;overflow:hidden;margin-top:18px;max-width:640px}
 .vh{font-size:var(--fs-meta);color:var(--soft)}
-.player iframe{display:block;width:100%;aspect-ratio:16/9;border:0}
-#play{display:block;padding:0;border:0;background:none;cursor:pointer;width:100%}
-#play img{display:block;width:100%;height:auto}
-#play span{display:flex;align-items:center;justify-content:center;gap:11px;background:var(--you);color:var(--ink);font:700 19px/1.2 var(--head);padding:14px 18px}
-#play span::before{content:"";border-left:15px solid var(--ink);border-top:9px solid transparent;border-bottom:9px solid transparent}
-#play:hover span{background:#FFE04A}
+.video .vh{margin-top:0}
+.vids{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.vid{background:var(--card);border-radius:14px;overflow:hidden}
+.vid iframe{display:block;width:100%;aspect-ratio:16/9;border:0;background:var(--ink)}
+.v{display:block;text-decoration:none;position:relative}
+.v img{display:block;width:100%;height:auto;background:var(--ink)}
+.v b{display:block;padding:11px 14px 13px;line-height:1.35}
+.v:hover b{text-decoration:underline;text-underline-offset:3px}
+/* the yellow play mark sits next to the title, so it never covers the words on the cover */
+.vids .v b{position:relative;padding-left:56px;min-height:58px;display:flex;align-items:center}
+.vids .v b::before{content:"";position:absolute;left:13px;top:50%;width:32px;height:32px;margin-top:-16px;border-radius:50%;background:var(--you) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 46'%3E%3Cpath d='M18 14l16 9-16 9z' fill='%23141414'/%3E%3C/svg%3E")}
+.vid.on img,.vid.on .pl{display:none}
+/* the video of the stream, on top of the results */
+.outtop{display:grid;gap:18px}
+.outtop>*{min-width:0}
+.vtop{background:var(--ink);color:var(--cream);border-radius:16px;padding:16px;display:grid;gap:10px;align-content:start}
+.vtop h3{font-size:var(--fs-sub);color:var(--you)}
+.vtop p{font-size:var(--fs-small);line-height:1.5}
+.vtop .vid{color:var(--ink);background:none}
+.vtop .v b{background:var(--card)}
+.vtop .link{color:var(--cream);padding:0;display:inline-flex;align-items:center;min-height:44px}
+.vtop :focus-visible{outline-color:var(--you)}
+.pl{display:flex;align-items:center;justify-content:center;gap:11px;background:var(--you);font:700 19px/1.2 var(--head);padding:14px 18px}
+.pl::before{content:"";border-left:15px solid var(--ink);border-top:9px solid transparent;border-bottom:9px solid transparent}
+.v:hover .pl{background:#FFE04A}
 .faq{padding:40px 0}
 .faq details{border-top:2px solid var(--hair)}
 .faq details:last-child{border-bottom:2px solid var(--hair)}
@@ -309,6 +327,8 @@ footer p+p{margin-top:12px}
 @media(min-width:600px){
   .rows{grid-template-columns:1fr 1fr}
   .rows .shared{grid-column:1/-1}
+  .vids{grid-template-columns:1fr 1fr}
+  .vids .on{grid-column:1/-1}
   .row .detail{grid-column:1/-1}
 }
 @media(min-width:860px){
@@ -326,6 +346,10 @@ footer p+p{margin-top:12px}
   .rows{grid-template-columns:1fr}
   .row{grid-template-columns:minmax(0,1fr) minmax(300px,.9fr);gap:8px 24px;align-items:start;padding:14px 20px}
   .video .wrap{grid-template-columns:1.5fr 1fr;gap:44px;align-items:center}
+  .video .all{grid-template-columns:1fr;gap:22px}
+  .vids{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .vids .on{grid-column:span 2;grid-row:span 2}
+  .outtop{grid-template-columns:minmax(0,1fr) 420px;gap:36px;align-items:start}
 }
 @media(min-width:1100px){.rows{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}.tile,.btn,.go{transition:background .12s}}
@@ -333,7 +357,7 @@ footer p+p{margin-top:12px}
 /* print: a plain list of the open groups, with the inputs on top */
 @media print{
   @page{size:A4;margin:12mm}
-  .top,.hero,.apt,.shut,.tools,.steps,.trust,.next,.video,.faq,.fold,.link,.more,.plus,.skip,footer p+p,#nl-badge-frame,.rank .btn,.why{display:none!important}
+  .top,.hero,.vtop,.apt,.shut,.tools,.steps,.trust,.next,.video,.faq,.fold,.link,.more,.plus,.skip,footer p+p,#nl-badge-frame,.rank .btn,.why{display:none!important}
   body{background:#fff;font-size:9.5pt}
   .wrap{padding:0;max-width:none}
   .out{padding:0}
