@@ -295,6 +295,20 @@ summary{cursor:pointer;font-weight:700;padding:9px 0;min-height:44px}
 .pl{display:flex;align-items:center;justify-content:center;gap:11px;background:var(--you);font:700 19px/1.2 var(--head);padding:14px 18px}
 .pl::before{content:"";border-left:15px solid var(--ink);border-top:9px solid transparent;border-bottom:9px solid transparent}
 .v:hover .pl{background:#FFE04A}
+/* the second video (BSc, for Biology and Maths). On a phone: picture left, title right, play bar under them, so the results stay close. On a wider screen: same size as the first one, side by side */
+.vtop h4{font-size:var(--fs-small);line-height:1.4;margin-top:4px}
+.also .v{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.also .v img{align-self:center}
+.also .v b{padding:8px 11px;font-size:15px;line-height:1.35;display:flex;align-items:center;overflow-wrap:anywhere}
+.also .pl{grid-column:1/-1;font-size:16px;padding:10px 14px}
+.also.on .v{display:block}
+@media(min-width:600px){
+  .both .vtop{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;align-items:stretch}
+  .both .vtop h3{grid-area:1/1}.both .vtop h4{grid-area:1/2;font-size:var(--fs-sub);line-height:var(--lh-head);color:var(--you);margin:0;align-self:end}.both .vtop h3{align-self:end}
+  .both .vid{grid-area:2/1}.both .also{grid-area:2/2}.both .vtop>.link{grid-column:1/-1}
+  .both .v{display:flex;flex-direction:column;height:100%}.both .v img{align-self:auto}.both .v b{flex:1;display:block;padding:11px 14px 13px;font-size:inherit}.both .v .pl{font-size:19px;padding:14px 18px}
+  .both .vid.on .v{height:auto}
+}
 .faq{padding:40px 0}
 .faq details{border-top:2px solid var(--hair)}
 .faq details:last-child{border-bottom:2px solid var(--hair)}
@@ -350,6 +364,7 @@ footer p+p{margin-top:12px}
   .vids{grid-template-columns:repeat(4,minmax(0,1fr))}
   .vids .on{grid-column:span 2;grid-row:span 2}
   .outtop{grid-template-columns:minmax(0,1fr) 420px;gap:36px;align-items:start}
+  .outtop.both{grid-template-columns:minmax(0,1fr);gap:18px}
 }
 @media(min-width:1100px){.rows{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}.tile,.btn,.go{transition:background .12s}}

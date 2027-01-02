@@ -152,6 +152,8 @@ test('our videos: each stream gets its own video once it is public', () => {
     assert.equal(id('B', before), 'true as5-Bdov1ws'); assert.equal(id('M', before), 'true -gDy8gCMgKU'); assert.equal(id('C', before), 'true aRcGhXn01cs');
     assert.equal(id('A', before), 'false lufoaflI4V4'); assert.equal(id('A', after), 'true -JkLM4ziHBo');
     for (const s of 'BMCAET') assert.ok(F.videoFor(v, s, after).video, s);
+    const two = (s, t) => (F.videoFor(v, s, Date.parse(t)).also || {}).id || '', out = '2027-01-02T05:00:00Z';   // the BSc video under the main one, for Biology and Maths only
+    for (const s of 'BMCAET') { assert.equal(two(s, out), 'BM'.includes(s) ? 'QX3Obx7BFXw' : '', s); assert.equal(two(s, '2027-01-02T04:00:00Z'), ''); }
     for (const x of v) { assert.ok(x.t.length > 8 && !/[\u2013\u2014]/.test(x.t)); assert.ok(fs.statSync(new URL('../public/img/v/' + x.id + '.webp', import.meta.url)).size > 5000, x.id); }
     assert.equal(new Set(v.map((x) => x.id)).size, v.length);
   }

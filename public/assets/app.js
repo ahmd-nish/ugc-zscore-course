@@ -171,7 +171,7 @@
   /* the video for a stream: its own one if it is public already, else the general one */
   function videoFor(list, s, now) {
     var up = list.filter(function (v) { return !v.start || now >= Date.parse(v.start); }), own = up.filter(function (v) { return v.stream === s; })[0];
-    return {own: !!own, video: own || up.filter(function (v) { return v.first; })[0] || null};
+    return {own: !!own, video: own || up.filter(function (v) { return v.first; })[0] || null, also: up.filter(function (v) { return v.also && v.also.indexOf(s) >= 0; })[0] || null};
   }
   var api = {videoFor: videoFor, ALL: ALL, COMMON: COMMON, START: START, checkSubjects: checkSubjects, artsRule: artsRule, open: open, tests: tests, checkZ: checkZ, checkRank: checkRank, checkAll: checkAll, judge: judge, find: find, split: split, MAIN: MAIN, range: range, rankCheck: rankCheck, merit: merit, rankAt: rankAt, odd: odd, near: near, mainEnd: mainEnd, DISTRICTS: DISTRICTS, SEATS: SEATS, BITS: BITS, MAX_DISTRICT_RANK: MAX_DISTRICT_RANK, MAX_ISLAND_RANK: MAX_ISLAND_RANK};
   if (typeof document === 'undefined') { root.ZF = api; return; }
@@ -246,12 +246,18 @@
   }
   function sound(c, r) { return c && Array.isArray(c.courses) && Array.isArray(r) && r.length === c.courses.length && c.years.length === 10 && !!c.curve && r.every(function (x) { return Array.isArray(x[0]) && x[0].length === 10; }); }
 
-  /* the video of the student's stream, on top of the results */
+  /* the video of the student's stream, on top of the results. Biology and Maths get the BSc video under it, as a smaller card */
+  function card(v, cls) {
+    var d = el('div', cls), a = el('a', 'v'), i = el('img');
+    a.href = 'https://youtu.be/' + v.id; a.dataset.v = v.id; a.target = '_blank'; a.rel = 'noopener'; i.src = '/img/v/' + v.id + '.webp?v=' + v.pic; i.width = 720; i.height = 405; i.alt = '';
+    a.appendChild(i); a.appendChild(el('b', '', cls === 'vid' ? v.t : v.short || v.t)); a.appendChild(el('span', 'pl', W.vid_btn)); d.appendChild(a); return d;
+  }
   function topVideo(s) {
-    var p = videoFor(W.vids, s, Date.now()), box = $('vtop'), d = el('div', 'vid'), a = el('a', 'v'), i = el('img'), m = el('a', 'link', W.vid_more); stop(); box.textContent = ''; box.hidden = !p.video; if (!p.video) return;
-    a.href = 'https://youtu.be/' + p.video.id; a.dataset.v = p.video.id; a.target = '_blank'; a.rel = 'noopener'; i.src = '/img/v/' + p.video.id + '.webp'; i.width = 720; i.height = 405; i.alt = '';
-    a.appendChild(i); a.appendChild(el('b', '', p.video.t)); a.appendChild(el('span', 'pl', W.vid_btn)); d.appendChild(a); m.href = '#video';
-    box.appendChild(el('h3', '', W.vid_top)); if (!p.own) box.appendChild(el('p', '', W.vid_soon)); box.appendChild(d); box.appendChild(m);
+    var p = videoFor(W.vids, s, Date.now()), box = $('vtop'), m = el('a', 'link', W.vid_more); stop(); box.textContent = ''; box.hidden = !p.video; if (!p.video) return;
+    m.href = '#video'; box.parentNode.classList.toggle('both', !!p.also);
+    box.appendChild(el('h3', '', W.vid_top)); if (!p.own) box.appendChild(el('p', '', W.vid_soon)); box.appendChild(card(p.video, 'vid'));
+    if (p.also) { box.appendChild(el('h4', '', W.vid_also)); box.appendChild(card(p.also, 'vid also')); }
+    box.appendChild(m);
   }
 
   /* one course */
